@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>学院服务小程序 交互原型</title>
+<style>
+/* 形状规则：容器 8px，按钮和输入 6px，标签 3px，只有悬浮按钮是胶囊 */
+:root{
+  --accent:#1D4F91;--accent-d:#163E73;--accent-50:#EDF2F9;--accent-100:#D9E3F1;
+  --bg:#F4F5F7;--surface:#FFFFFF;--text:#1B1F24;--text-2:#4A5260;--text-3:#6B7280;--line:#E7E9EC;--line-2:#D5D9DF;--fill:#F0F1F3;
+  --amber:#A15C00;--green:#18794E;--red:#C2261B;--amber-bg:#FDF3E3;--red-bg:#FDECEA;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--text);background:#E6E9ED;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;display:flex;min-height:100vh}
+::selection{background:var(--accent-100);color:var(--accent-d)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input,textarea,select{font:inherit;color:inherit;caret-color:var(--accent)}
+img{display:block}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:16px;height:16px}
+
+/* 演示侧栏 */
+.side{width:300px;flex:none;padding:32px 24px;overflow:auto;height:100vh;position:sticky;top:0;color:var(--text-2);font-size:13px}
+.side h1{font-size:17px;line-height:1.4;color:var(--text);margin-bottom:6px}
+.side p{margin-bottom:6px}
+.side h2{font-size:13px;color:var(--text);margin:22px 0 8px}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:#fff}
+.seg button{flex:1;padding:7px 6px;font-size:13px;color:var(--text-2)}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button.on{background:var(--accent);color:#fff}
+.idx{display:flex;flex-direction:column}
+.idx .g{font-size:12px;color:var(--text-3);margin:10px 0 2px}
+.idx button{text-align:left;padding:5px 8px;border-radius:4px;display:flex;justify-content:space-between}
+.idx button:hover{color:var(--accent)}
+.idx button.on{background:#fff;color:var(--accent);font-weight:600}
+.idx em{font-style:normal;font-size:11px;color:var(--text-3)}
+.rules{padding-left:16px;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.reset{margin-top:18px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;min-height:100vh}
+.phone{width:390px;height:844px;border-radius:48px;border:10px solid #15191F;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 30px 60px -24px rgba(20,25,31,.45)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+
+/* 状态栏和导航 */
+.statusbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0 30px;font-size:15px;font-weight:600;background:var(--surface)}
+.statusbar svg{height:12px;fill:currentColor}
+.nav{height:44px;flex:none;display:flex;align-items:center;position:relative;background:var(--surface)}
+.nav.line{border-bottom:1px solid var(--line)}
+.nav h2{position:absolute;left:96px;right:96px;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-back{width:44px;height:44px;display:grid;place-items:center;margin-left:2px}
+.nav-back .ic{width:22px;height:22px;stroke-width:2}
+.capsule{position:absolute;right:8px;top:7px;width:87px;height:30px;border-radius:15px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.8);display:flex;align-items:center}
+.capsule span{flex:1;display:grid;place-items:center;height:100%}
+.capsule i{width:1px;height:18px;background:rgba(0,0,0,.12)}
+.capsule .dots{display:flex;gap:3px}.capsule .dots b{width:4px;height:4px;border-radius:50%;background:#111}
+.capsule .ring{width:16px;height:16px;border-radius:50%;border:2px solid #111;position:relative}
+.capsule .ring:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#111}
+
+.body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.pad{padding:12px 12px 24px}
+.fabpad{padding-bottom:84px!important}
+
+/* 底部标签栏 */
+.tabbar{flex:none;display:flex;background:#FAFAFB;border-top:1px solid var(--line);padding:5px 0 26px}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;color:#7D8490;position:relative}
+.tabbar button.on{color:var(--accent)}
+.tabbar .ic{width:25px;height:25px}
+.tabbar button.on .ic{stroke-width:2}
+.tabbar .dot{position:absolute;top:-1px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#E5484D;color:#fff;font-size:10px;line-height:16px}
+
+/* 容器 */
+.group{background:var(--surface);border-radius:8px;overflow:hidden}
+.group+.group{margin-top:10px}
+.feed{background:var(--surface)}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 8px}
+.pad .sec{padding:18px 4px 8px}
+.sec h3{font-size:15px;font-weight:600}
+.sec button,.sec a{font-size:13px;color:var(--text-3);display:flex;align-items:center}
+.sec .ic{width:14px;height:14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;position:relative;width:100%;text-align:left;background:var(--surface)}
+.row+.row:before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.row:active,.post:active,.ntc:active,.nrow:active{background:#F7F8F9}
+.row .main{flex:1;min-width:0}
+.row .t{font-size:15px;color:var(--text);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.row .s{font-size:12.5px;color:var(--text-3);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .chev{color:#B9BEC6}
+.row .lead{color:var(--text-2)}
+.row .count{font-size:16px;font-weight:600}
+
+/* 状态文字与标签 */
+.stx{font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+.stx.amber{color:var(--amber)}.stx.green{color:var(--green)}.stx.red{color:var(--red)}.stx.blue{color:var(--accent)}.stx.gray{color:var(--text-3)}
+.tag{display:inline-block;font-size:11px;line-height:16px;padding:0 4px;border-radius:3px;border:1px solid currentColor;font-weight:500;white-space:nowrap;flex:none;vertical-align:2px}
+.tag.red{color:var(--red)}.tag.blue{color:var(--accent)}.tag.gray{color:var(--text-3)}.tag.amber{color:var(--amber)}
+.tag.fill{background:var(--red);border-color:var(--red);color:#fff}
+.muted{color:var(--text-3)}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;padding:0 18px;border-radius:6px;font-size:16px;font-weight:600;transition:background .12s}
+.btn.primary{background:var(--accent);color:#fff}.btn.primary:active{background:var(--accent-d)}
+.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line-2)}
+.btn.soft{background:var(--fill);color:var(--text)}
+.btn.danger{background:var(--surface);color:var(--red);border:1px solid var(--line-2)}
+.btn.text{background:none;color:var(--accent);font-weight:400;font-size:15px}
+.btn.block{width:100%}
+.btn.sm{height:30px;padding:0 12px;font-size:13px;font-weight:500;border-radius:4px}
+.btn.sm.primary{font-weight:600}
+
+/* 筛选 */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:28px;padding:0 12px;border-radius:4px;background:var(--fill);color:var(--text-2);font-size:13px}
+.chip.on{background:var(--accent-50);color:var(--accent);font-weight:600}
+.bar-white{background:var(--surface);padding:10px 12px}
+.chip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip-grid .chip{height:40px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+.chip-grid .chip.on{border-color:var(--accent);background:var(--accent-50)}
+.utabs{display:flex;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:2}
+.utabs::-webkit-scrollbar{display:none}
+.utabs button{flex:1 0 auto;height:42px;padding:0 12px;font-size:15px;color:var(--text-2);position:relative}
+.utabs button.on{color:var(--text);font-weight:600}
+.utabs button.on:after{content:"";position:absolute;left:50%;bottom:4px;width:18px;height:3px;border-radius:2px;background:var(--accent);transform:translateX(-50%)}
+.sorter{display:flex;align-items:center;gap:14px;padding:8px 16px;font-size:13px;color:var(--text-3)}
+.sorter button.on{color:var(--accent);font-weight:600}
+.sorter .r{margin-left:auto;font-size:12px}
+.search{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:6px;background:var(--fill);color:#8A919C;width:100%;font-size:14px}
+.search input{border:0;outline:0;background:none;flex:1;min-width:0;font-size:14px;color:var(--text)}
+.search input::placeholder{color:#8A919C}
+.empty{text-align:center;padding:44px 24px;color:var(--text-3);font-size:13.5px;background:var(--surface)}
+.empty b{display:block;color:var(--text-2);font-size:15px;margin-bottom:4px;font-weight:500}
+.empty .btn{margin-top:14px}
+.note{font-size:12.5px;color:var(--text-3);padding:10px 4px 0;line-height:1.6}
+.note a{color:var(--accent)}
+.warnbox{font-size:13px;color:var(--amber);background:var(--amber-bg);border-radius:6px;padding:10px 12px;margin-top:10px}
+
+/* 图片 */
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px}
+.pics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;background:var(--fill)}
+.pics.one{grid-template-columns:1fr;width:64%}
+.pics.one img{aspect-ratio:4/3}
+.pics.big{grid-template-columns:1fr;width:100%}
+.pics.big img{aspect-ratio:auto;max-height:420px;object-fit:cover}
+.lightbox{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.layer.on .lightbox{opacity:1}
+.lightbox img{max-width:100%;max-height:100%}
+.lightbox span{position:absolute;bottom:40px;left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:12px}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none;color:#fff}
+.avatar.anon{background:#C4C9D0!important}
+
+/* 表单 */
+.form .field{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:52px;position:relative}
+.form .field+.field:before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.form .field>span{width:64px;flex:none;font-size:15px}
+.form input,.form select{flex:1;border:0;outline:0;background:none;font-size:15px;height:50px;min-width:0}
+input::placeholder,textarea::placeholder{color:#9AA1AB}
+.area{padding:12px 16px}
+.area textarea{width:100%;border:0;outline:0;resize:none;font-size:15px;line-height:1.6;min-height:120px;background:none}
+.area .cnt{text-align:right;font-size:12px;color:var(--text-3)}
+.title-in{width:100%;border:0;outline:0;font-size:16px;font-weight:600;padding:14px 16px;border-bottom:1px solid var(--line);background:none}
+.lbl{font-size:14px;color:var(--text-2);margin:16px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.lbl span{font-size:12px;color:var(--text-3)}
+.err{color:var(--red);font-size:13px;min-height:20px;margin:6px 4px 0}
+.uploader{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 16px 16px}
+.up-add{aspect-ratio:1;border-radius:4px;background:var(--fill);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#8A919C;font-size:11px}
+.up-add .ic{width:26px;height:26px;stroke-width:1.4}
+.up-item{position:relative}
+.up-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
+.up-item button{position:absolute;top:0;right:0;width:20px;height:20px;border-radius:0 4px 0 4px;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
+.up-item button .ic{width:12px;height:12px;stroke-width:2.2}
+.switch{width:46px;height:28px;border-radius:14px;background:#E1E4E8;position:relative;flex:none;transition:background .2s}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
+.switch.on{background:var(--accent)}.switch.on:after{transform:translateX(18px)}
+.choice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;text-align:left;width:100%;position:relative}
+.choice+.choice:before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.choice .radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-2);flex:none;margin-top:1px}
+.choice.on .radio{border:6px solid var(--accent)}
+.choice b{font-size:15px;font-weight:500;display:block}
+.choice small{font-size:12.5px;color:var(--text-3);display:block;margin-top:2px}
+.steps{display:flex;background:var(--surface);border-radius:8px;padding:12px 4px}
+.steps div{flex:1;text-align:center;font-size:13px;color:var(--text-3);position:relative}
+.steps div+div:before{content:"";position:absolute;left:-14%;top:10px;width:28%;height:1px;background:var(--line-2)}
+.steps b{display:block;width:20px;height:20px;line-height:20px;border-radius:50%;margin:0 auto 4px;background:var(--fill);font-size:12px;font-weight:600;color:var(--text-3)}
+.steps .on{color:var(--text)}.steps .on b{background:var(--accent);color:#fff}
+.steps .done b{background:var(--accent-50);color:var(--accent)}
+
+/* 首页 */
+.home-search{background:var(--surface);padding:4px 12px 10px}
+.swiper{margin:10px 12px 0;border-radius:8px;overflow:hidden;position:relative;height:156px;background:#2A2F36}
+.swiper .track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.swiper .track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;position:relative;scroll-snap-align:start;text-align:left;color:#fff}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,0) 62%)}
+.slide .cap{position:absolute;left:14px;right:60px;bottom:12px;z-index:1}
+.slide b{display:block;font-size:17px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.slide small{display:block;font-size:12px;opacity:.88;margin-top:1px}
+.swiper .dots{position:absolute;right:12px;bottom:14px;display:flex;gap:4px;z-index:2}
+.swiper .dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.5);transition:width .25s var(--ease)}
+.swiper .dots i.on{width:14px;background:#fff}
+.entries{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);margin:10px 12px 0;border-radius:8px;padding:14px 0 12px}
+.entries button{display:flex;flex-direction:column;align-items:center;gap:3px}
+.entries .ic{width:30px;height:30px;color:var(--accent);stroke-width:1.5;margin-bottom:2px}
+.entries b{font-size:14px;font-weight:600}
+.entries small{font-size:11.5px;color:var(--text-3)}
+.entries small.hot{color:var(--red)}
+.home-block{margin:10px 12px 0;background:var(--surface);border-radius:8px;overflow:hidden}
+.home-block .sec{padding:12px 14px 4px}
+.nrow{display:flex;align-items:center;gap:8px;padding:9px 14px;width:100%;text-align:left;font-size:14.5px}
+.nrow .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow .d{font-size:12px;color:var(--text-3);flex:none}
+.mini-post{display:flex;gap:10px;padding:10px 14px;width:100%;text-align:left;position:relative}
+.mini-post+.mini-post:before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:var(--line)}
+.mini-post .m{flex:1;min-width:0}
+.mini-post .tt{font-size:14.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini-post .s{font-size:12px;color:var(--text-3);margin-top:4px}
+.mini-post img{width:72px;height:54px;object-fit:cover;border-radius:4px;flex:none}
+
+/* SLA 进度 */
+.sla{display:flex;flex-direction:column;gap:5px}
+.sla-top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2)}
+.sla-top b{font-weight:600}
+.sla-cells{display:flex;gap:3px}
+.sla-cells i{flex:1;height:4px;background:var(--line)}
+.sla-cells i:first-child{border-radius:2px 0 0 2px}.sla-cells i:last-child{border-radius:0 2px 2px 0}
+.sla-cells i.used{background:var(--accent)}
+.sla.warn .sla-cells i.used{background:#D08A16}.sla.warn .sla-top b{color:var(--amber)}
+.sla.over .sla-cells i{background:var(--red)}.sla.over .sla-top b{color:var(--red)}
+
+/* 处理进度时间线 */
+.echo{padding:14px 16px 4px}
+.echo-step{display:flex;gap:12px;position:relative;padding-bottom:14px}
+.echo-step .rail{width:14px;display:flex;flex-direction:column;align-items:center;flex:none}
+.echo-step .node{width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--line-2);margin-top:6px;position:relative;z-index:1}
+.echo-step .seg{flex:1;width:1px;background:var(--line-2);margin-top:2px;margin-bottom:-20px;position:relative;overflow:hidden}
+.echo-step .seg:after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleY(0);transform-origin:top}
+.echo-step.done .node{background:var(--accent);border-color:var(--accent)}
+.echo-step .seg.fill:after{transform:scaleY(1)}
+.echo-step.now .node{border-color:var(--accent)}
+.echo-step:last-child .seg{display:none}
+.echo-step b{font-size:14.5px;font-weight:500;display:block}
+.echo-step.todo b{color:var(--text-3);font-weight:400}
+.echo-step.now b{color:var(--accent)}
+.echo-step small{font-size:12px;color:var(--text-3);display:block}
+.echo-step p{font-size:13px;color:var(--text-2)}
+.anim .echo-step .seg.fill:after{animation:grow .45s var(--ease) both;animation-delay:calc(var(--i) * 120ms)}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.reply{padding:12px 14px;background:#F6F7F9;margin:4px 16px 16px;border-radius:6px}
+.reply .who{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:4px}
+.reply p{font-size:14.5px;line-height:1.7}
+.reply small{display:block;margin-top:6px;font-size:12px;color:var(--text-3)}
+.stars{display:flex;gap:8px}
+.stars button{color:#D5D9DF}.stars button.on{color:#F0A020}
+.stars .ic{width:30px;height:30px;stroke-width:1.3}
+.stars button.on .ic{fill:currentColor}
+.stars.mini{gap:2px}.stars.mini .ic{width:14px;height:14px}
+
+/* 详情 */
+.art{padding:16px}
+.art h1{font-size:19px;line-height:1.45;font-weight:600}
+.art .meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--text-3);margin-top:6px}
+.art .txt{font-size:15.5px;line-height:1.75;margin-top:12px;white-space:pre-line}
+.cover{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--fill)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;padding:14px 16px;font-size:14px}
+.kv dt{color:var(--text-3)}
+.author{display:flex;gap:10px;align-items:center}
+.author b{font-size:14.5px;font-weight:600;display:block}
+.author small{font-size:12px;color:var(--text-3)}
+.solvebar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:10px;border-top:1px solid var(--line);font-size:13px;color:var(--text-3)}
+.cmt{display:flex;gap:10px;padding:12px 16px;position:relative}
+.cmt+.cmt:before{content:"";position:absolute;top:0;left:58px;right:0;height:1px;background:var(--line)}
+.cmt .avatar{width:32px;height:32px;font-size:13px}
+.cmt b{font-size:13px;font-weight:500;color:var(--text-3)}
+.cmt p{font-size:15px;margin-top:1px}
+.cmt small{font-size:12px;color:var(--text-3)}
+
+/* 帖子流 */
+.post{padding:14px 16px 12px;position:relative;display:block;width:100%;text-align:left;background:var(--surface)}
+.post+.post:before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.post .who{display:flex;align-items:center;gap:8px;font-size:13px}
+.post .who .avatar{width:28px;height:28px;font-size:12px}
+.post .who b{font-weight:500;color:var(--text-2)}
+.post .who .tm{color:var(--text-3);font-size:12px}
+.post .who .stx{margin-left:auto}
+.post h4{font-size:16px;font-weight:600;margin-top:8px;line-height:1.45}
+.post p{font-size:14.5px;color:var(--text-2);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.post .foot{display:flex;gap:16px;margin-top:10px;font-size:12.5px;color:var(--text-3);align-items:center}
+.post .foot .z{color:var(--accent);margin-right:auto}
+.post .foot span{display:inline-flex;align-items:center;gap:3px}
+.post .foot .ic{width:15px;height:15px}
+
+/* 通知流 */
+.ntc{padding:14px 16px;display:flex;gap:12px;width:100%;text-align:left;position:relative;background:var(--surface)}
+.ntc+.ntc:before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.ntc .m{flex:1;min-width:0;display:flex;flex-direction:column}
+.ntc h4{font-size:15.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ntc h4 .tag{margin-right:4px}
+.ntc .s{font-size:12px;color:var(--text-3);margin-top:auto;padding-top:6px;display:flex;gap:8px;align-items:center}
+.ntc .s .stx{margin-left:auto;font-size:12.5px}
+.ntc img{width:104px;height:78px;object-fit:cover;border-radius:4px;flex:none}
+.fill{margin-top:8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3)}
+.fill .bar{flex:1;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.fill .bar i{display:block;height:100%;background:var(--accent)}
+.fill.full .bar i{background:#D08A16}
+
+/* 底部操作栏和悬浮按钮 */
+.actionbar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:8px 12px 28px;display:flex;gap:10px;align-items:center}
+.actionbar .btn{flex:1}
+.actionbar .iconbtn{flex:none;display:flex;flex-direction:column;align-items:center;font-size:10.5px;color:var(--text-2);min-width:40px}
+.actionbar .iconbtn .ic{width:22px;height:22px}
+.actionbar .iconbtn.on{color:var(--accent)}.actionbar .iconbtn.on .ic{fill:currentColor}
+.actionbar .iconbtn.liked{color:#E5484D}.actionbar .iconbtn.liked .ic{fill:currentColor}
+.cmt-input{flex:1;height:36px;border-radius:18px;background:var(--fill);border:0;outline:0;padding:0 14px;font-size:14px}
+.fab{position:absolute;right:16px;bottom:96px;height:44px;padding:0 18px 0 14px;border-radius:22px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;gap:4px;box-shadow:0 4px 12px rgba(22,62,115,.3);z-index:3}
+.fab .ic{stroke-width:2}
+
+/* 我的 */
+.me-head{background:var(--surface);padding:18px 16px;display:flex;gap:14px;align-items:center}
+.me-head .avatar{width:60px;height:60px;font-size:22px}
+.me-head b{font-size:19px;font-weight:600;display:block}
+.me-head small{font-size:13px;color:var(--text-3);display:block}
+.me-head .ok{color:var(--green);font-size:12px;font-weight:500;margin-left:6px}
+.me-nums{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:12px 0}
+.me-nums button{text-align:center}
+.me-nums b{display:block;font-size:19px;font-weight:600}
+.me-nums small{font-size:12px;color:var(--text-3)}
+.medals{display:flex;gap:6px;flex-wrap:wrap}
+.medal{font-size:12px;color:var(--amber);background:var(--amber-bg);padding:2px 8px;border-radius:3px}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-weight:400;color:var(--text-3);text-align:left;padding:10px 16px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 16px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .r{text-align:right}
+
+/* 结果页 */
+.result{text-align:center;padding:56px 28px 24px;background:var(--surface);min-height:100%}
+.result .okmark{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;margin:0 auto 18px}
+.result .okmark .ic{width:34px;height:34px;stroke-width:2.4}
+.result .okmark.wait{background:var(--accent)}
+.result h2{font-size:21px;font-weight:600}
+.result p{font-size:14px;color:var(--text-2);margin-top:8px;line-height:1.7}
+.result .code{margin-top:16px;font-size:14px;color:var(--text-3)}
+.result .acts{display:flex;flex-direction:column;gap:12px;margin-top:40px}
+
+/* 绑定 */
+.bind{padding:28px 16px;background:var(--surface);min-height:100%}
+.bind h1{font-size:22px;font-weight:600}
+.bind>p{color:var(--text-3);font-size:14px;margin:6px 0 24px}
+.bind .form{border:1px solid var(--line);border-radius:8px}
+.agree{display:flex;gap:6px;font-size:13px;color:var(--text-3);margin:4px 2px 20px;align-items:flex-start;cursor:pointer}
+.agree input{margin-top:3px;accent-color:var(--accent)}
+.agree a{color:var(--accent)}
+
+/* 管理 */
+.adm-head{background:var(--surface);padding:16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.adm-head b{font-size:17px;font-weight:600;display:block}
+.adm-head small{font-size:12.5px;color:var(--text-3)}
+.adm-stats{display:grid;grid-template-columns:repeat(2,1fr)}
+.adm-stats div{padding:12px 16px;border-top:1px solid var(--line)}
+.adm-stats div:nth-child(odd){border-right:1px solid var(--line)}
+.adm-stats b{font-size:19px;font-weight:600}
+.adm-stats small{display:block;font-size:12px;color:var(--text-3)}
+.idline{margin:0 16px 14px;font-size:12.5px;color:var(--text-3)}
+.idline a{color:var(--accent)}
+.check{font-size:12.5px;margin-top:8px}
+.check.ok{color:var(--green)}.check.risk{color:var(--amber)}
+.btnrow{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.card{background:var(--surface);border-radius:8px;padding:14px 16px}
+.card+.card{margin-top:10px}
+.card h4{font-size:15.5px;font-weight:600;margin-top:6px}
+.card p{font-size:14px;color:var(--text-2);margin-top:4px}
+
+/* 弹层 */
+.layer{position:absolute;inset:0;z-index:20;pointer-events:none}
+.layer.on{pointer-events:auto}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .22s}
+.layer.on .scrim{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:12px 12px 0 0;padding:16px 16px 30px;transform:translateY(100%);transition:transform .3s var(--ease);max-height:86%;overflow:auto}
+.layer.on .sheet{transform:none}
+.sheet h3{font-size:17px;font-weight:600;text-align:center}
+.sheet .sub{font-size:13px;color:var(--text-3);margin:4px 0 12px;text-align:center}
+.sheet .opt{display:block;width:100%;padding:14px 4px;font-size:16px;text-align:center;border-bottom:1px solid var(--line)}
+.sheet .opt.on{color:var(--accent);font-weight:600}
+.sheet .opt.danger{color:var(--red)}
+.sheet textarea{width:100%;border-radius:6px;background:var(--fill);border:0;outline:0;padding:10px 12px;font-size:15px;min-height:96px;resize:none;margin-top:4px}
+.sheet .acts{display:flex;gap:10px;margin-top:16px}.sheet .acts .btn{flex:1}
+.sheet .kv{padding:4px 0 8px}
+.sheet .field-l{font-size:14px;color:var(--text-2);margin-top:10px}
+.dialog{position:absolute;left:40px;right:40px;top:50%;background:var(--surface);border-radius:12px;transform:translateY(-46%) scale(.96);opacity:0;transition:all .2s var(--ease);overflow:hidden;text-align:center}
+.layer.on .dialog{transform:translateY(-50%);opacity:1}
+.dialog h3{font-size:17px;font-weight:600;padding:24px 20px 8px}
+.dialog p{font-size:14.5px;color:var(--text-2);padding:0 22px 22px;line-height:1.6}
+.dialog .acts{display:flex;border-top:1px solid var(--line)}
+.dialog .acts button{flex:1;height:52px;font-size:16.5px}
+.dialog .acts button+button{border-left:1px solid var(--line);color:var(--accent);font-weight:600}
+.dialog .acts button.danger{color:var(--red)}
+.wxsub .app{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:10px}
+.wxsub .app i{width:22px;height:22px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px}
+.wxsub label{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
+.wxsub input{accent-color:#07C160;width:18px;height:18px}
+.wxsub .keep{font-size:13px;color:var(--text-3);display:flex;gap:6px;align-items:center;margin-top:12px}
+.wxsub .acts .ok{background:#07C160;color:#fff}
+.wxsub .acts .no{background:var(--fill);color:#07C160}
+.toast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 18px;border-radius:8px;font-size:14px;max-width:240px;text-align:center;opacity:0;transition:opacity .18s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+
+@media (max-width:860px){
+  body{display:block;background:var(--bg)}
+  .side{display:none}
+  .stage{padding:0;min-height:100vh;display:block}
+  .phone{width:100%;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<aside class="side">
+  <h1>学院服务小程序 交互原型 V0.2</h1>
+  <p>依据《学院服务小程序需求分析报告 V1.0》P0 范围，供 12 月 3 日评审讨论交互与流程。</p>
+  <p>人名、数字是演示数据；图片为知识共享许可的示意照片，来源见 img/CREDITS.txt。</p>
+  <h2>演示身份</h2>
+  <div class="seg" id="roleSeg"></div>
+  <h2>页面</h2>
+  <div class="idx" id="idx"></div>
+  <h2>已体现的规则</h2>
+  <ul class="rules">
+    <li>意见 2 个工作日受理、5 个工作日答复</li>
+    <li>帖子先审后发，正文有手机号会被拦截</li>
+    <li>意见和帖子图片最多 3 张</li>
+    <li>前台匿名，超级管理员可追溯并留痕</li>
+    <li>通知两级发布：提交后由负责人审核</li>
+    <li>不做私信、二手交易、积分商城</li>
+    <li>绑定时输入学号 00000000 可看匹配失败</li>
+  </ul>
+  <button class="reset" onclick="resetAll()">重置演示数据</button>
+</aside>
+<div class="stage"><div class="phone" id="phone"><div class="screen" id="screen"></div><div class="layer" id="layer"></div><div class="toast" id="toast"></div></div></div>
+
+<script>
+const I={
+home:'M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z',
+opinion:'M20.5 11.5a8.5 8 0 0 1-12.3 7.2L3.5 20l1.2-4.1a8.5 8 0 1 1 15.8-4.4zM8 10h8M8 13.5h5',
+wall:'M4 4.5h16v11H13l-4.5 4v-4H4zM8 8.5h8M8 11.5h5',
+notice:'M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1zM15.5 9a3.5 3.5 0 0 1 0 6M18.5 6a7.5 7.5 0 0 1 0 12',
+me:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.5a8 8 0 0 1 16 0',
+search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+plus:'M12 5v14M5 12h14',
+camera:'M4 8h3l1.5-2.5h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+right:'M9.5 6l6 6-6 6',left:'M15 5l-7 7 7 7',
+heart:'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z',
+star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z',
+bookmark:'M6.5 4h11v16.5l-5.5-3.8-5.5 3.8z',
+comment:'M4 5h16v11H9.5L5 19.5V16H4z',
+flag:'M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11',
+check:'M5 12.5l4.5 4.5L19 7.5',
+clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+bell:'M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+shield:'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z',
+download:'M12 4v11M7 10l5 5 5-5M5 20h14',
+x:'M6 6l12 12M18 6L6 18',
+award:'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 21l5-3 5 3-1.5-7',
+board:'M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M9 12h6M9 16h4',
+cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+log:'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
+edit:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+transfer:'M4 8h13l-3-3M20 16H7l3 3',
+book:'M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h10.5',
+info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01'
+};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const src=n=>`img/${n}.jpg`;
+const stx=(t,tone)=>`<span class="stx ${tone}">${t}</span>`;
+const tag=(t,tone='blue')=>`<span class="tag ${tone}">${t}</span>`;
+const AV=['#5B7DB1','#4F8F7A','#B0785A','#8A6FA8','#5F8FA6','#A86F7E'];
+const avatar=(name,anon,cls='')=>anon?`<span class="avatar anon ${cls}">匿</span>`:`<span class="avatar ${cls}" style="background:${AV[(name.charCodeAt(0)+(name.charCodeAt(1)||0))%AV.length]}">${esc(name[0])}</span>`;
+function pics(arr,mode){if(!arr||!arr.length)return'';const cls=mode==='detail'?(arr.length===1?'big':''):(arr.length===1?'one':'');
+  return`<div class="pics ${cls}">${arr.map(n=>`<img src="${src(n)}" alt="" loading="lazy" ${mode==='detail'?`onclick="preview('${n}')" style="cursor:zoom-in"`:''}>`).join('')}</div>`}
+function preview(n){openLayer(`<div class="lightbox" onclick="closeLayer()"><img src="${src(n)}" alt=""><span>轻触关闭</span></div>`)}
+
+const CATS=[['教学教务','学院教学办公室'],['宿舍生活','学院学生工作办公室'],['后勤服务','学院学生工作办公室'],['设施设备','学院综合办公室'],['学生活动','学生会权益部'],['其他','学院学生工作办公室']];
+const UNITS=['学院教学办公室','学院学生工作办公室','学院综合办公室','学生会权益部','团委'];
+const OS={pending:['待受理','amber'],processing:['处理中','blue'],answered:['待评价','green'],closed:['已办结','gray'],withdrawn:['已撤回','gray'],rejected:['未受理','red'],review:['复核中','amber']};
+const STEPS=['提交','受理','处理中','正式答复','评价办结'];
+const ZONES=['失物招领','寻物启事','组队找搭子','互助问答','校园闲聊'];
+const SOLVE={'失物招领':['待认领','已认领'],'寻物启事':['寻找中','已找回'],'组队找搭子':['招募中','已组满'],'互助问答':['待解答','已解决']};
+const NTYPES=['普通通知','活动报名','志愿招募','比赛揭榜','结果公示'];
+const REPORT_TYPES=['违法违规','广告诈骗','人身攻击','侵犯隐私','抄袭侵权','虚假信息','其他'];
+const POOL=['library','socket','boxes','shower','textbook','track'];
+
+function seed(){return{
+  role:'student',bound:false,stack:[{p:'bind',a:{}}],
+  me:{name:'张同学',full:'张一鸣',sno:'2023010123',grade:'2023 级',cls:'计算机科学 2 班',score:46,week:7},
+  ops:[
+    {id:'o1',no:'YJ-20261128-0031',title:'3 号宿舍楼晚上 10 点后热水时冷时热',body:'最近一周每天 22:00 以后洗澡，热水大概两三分钟就变凉，4 楼和 5 楼都有同学反映，冬天很容易感冒。',cat:'宿舍生活',unit:'学院学生工作办公室',status:'answered',anon:true,mine:true,author:'张一鸣 2023010123',imgs:['shower'],
+     log:[{s:0,t:'11-28 21:40',n:'你提交了意见'},{s:1,t:'11-29 09:12',n:'学院学生工作办公室已受理'},{s:2,t:'11-29 10:30',n:'已转后勤维修班现场排查'},{s:3,t:'12-01 15:30',n:'学院学生工作办公室已答复'}],
+     reply:'已联系后勤维修班现场检查，确认是 3 号楼热水循环泵老化，12 月 4 日前完成更换。更换前 22:00–23:00 会临时加大供水压力。如更换后仍有问题，请在本单补充说明。',replyBy:'学院学生工作办公室',replyAt:'12-01 15:30',sla:{kind:'答复',used:3,total:5}},
+    {id:'o2',no:'YJ-20261201-0008',title:'图书馆三楼自习区插座有一半不通电',body:'三楼东侧靠窗那一排，12 个插座里大概 6 个没电，期末复习电脑经常撑不到中午。',cat:'设施设备',unit:'学院综合办公室',status:'processing',anon:false,mine:true,author:'张一鸣 2023010123',imgs:['socket','library'],
+     log:[{s:0,t:'12-01 10:05',n:'你提交了意见'},{s:1,t:'12-01 16:20',n:'学院综合办公室已受理'},{s:2,t:'12-02 09:00',n:'已报修，等待电工排期'}],sla:{kind:'答复',used:2,total:5}},
+    {id:'o3',no:'YJ-20261202-0003',title:'希望期末周延长教学楼自习开放时间',body:'目前教学楼 22:00 清楼，期末两周能否延长到 23:00？宿舍晚上比较吵。',cat:'教学教务',unit:'学院教学办公室',status:'pending',anon:true,mine:true,author:'张一鸣 2023010123',imgs:[],
+     log:[{s:0,t:'今天 08:46',n:'你提交了意见'}],sla:{kind:'受理',used:0,total:2}},
+    {id:'o4',no:'YJ-20261202-0011',title:'实验楼 2 层消防通道堆放了很多纸箱',body:'实验楼 2 层西侧安全出口前堆了七八个大纸箱，门只能开一半。',cat:'设施设备',unit:'学院综合办公室',status:'pending',anon:true,mine:false,author:'刘思远 2024010542',imgs:['boxes'],urgent:true,
+     log:[{s:0,t:'今天 10:12',n:'学生提交了意见'}],sla:{kind:'受理',used:0,total:1}},
+    {id:'o5',no:'YJ-20261127-0019',title:'选修课抢课系统高峰期一直卡在登录页',body:'周四 12:30 开放选课，前 20 分钟基本登不上，希望分批次开放。',cat:'教学教务',unit:'学院教学办公室',status:'pending',anon:false,mine:false,author:'陈可欣 2025010233',imgs:[],
+     log:[{s:0,t:'11-27 13:02',n:'学生提交了意见'}],sla:{kind:'受理',used:3,total:2}}
+  ],
+  cases:[
+    {id:'c1',q:'奖学金评定细则在哪里看？',cat:'教学教务',a:'细则已在揭榜通知区置顶，路径：揭榜通知 > 普通通知 >《2026 年奖学金评定办法》。综合测评加分项以附件二为准。',views:326,rate:4.8,faq:true},
+    {id:'c2',q:'宿舍门禁卡丢失怎么补办？',cat:'宿舍生活',a:'工作日 14:00–17:00 带学生证到学生活动中心 102 办理，工本费 10 元，当场可取。',views:218,rate:4.6,faq:true},
+    {id:'c3',q:'食堂二楼周末不开放，早餐不方便',cat:'后勤服务',a:'已与饮食中心沟通，12 月起周末二楼早餐窗口恢复开放，时间 7:00–9:30。',views:154,rate:4.7},
+    {id:'c4',q:'不同活动的综测加分认定标准不统一',cat:'学生活动',a:'学生会已统一加分认定表，所有活动在通知中注明加分类别和分值，争议可在意见通提交复核。',views:97,rate:4.2}
+  ],
+  posts:[
+    {id:'p1',zone:'失物招领',title:'B204 捡到一个银色保温杯，白色杯盖',body:'今天下午第三节课后在 B204 第五排捡到，杯底有划痕。已交到一楼值班室，说出杯子特征就能领。',who:'王同学',anon:false,time:'25 分钟前',likes:12,favs:2,imgs:['thermos'],solved:false,comments:[{who:'匿名同学',text:'可能是我的，杯底是不是有一道长划痕？晚上去值班室看看',time:'10 分钟前'}]},
+    {id:'p2',zone:'组队找搭子',title:'数学建模国赛找队友，缺一名会写代码的',body:'目前两人，一人主攻建模，一人负责论文。希望找一位会 Python 或 MATLAB 的同学，寒假一起刷历年真题。',who:'李同学',anon:false,time:'1 小时前',likes:31,favs:9,imgs:[],solved:false,comments:[{who:'赵同学',text:'会 Python，做过数据可视化，可以聊聊吗',time:'40 分钟前'},{who:'李同学',text:'可以，评论区留个班级，我去找你',time:'32 分钟前'}]},
+    {id:'p3',zone:'寻物启事',title:'周二晚在东操场丢了一只白色耳机左耳',body:'周二 20:00 左右在东操场跑道内侧，可能掉在看台附近。有看到的同学麻烦评论一下，必有感谢。',who:'匿名同学',anon:true,time:'3 小时前',likes:6,favs:1,imgs:[],solved:false,comments:[]},
+    {id:'p4',zone:'互助问答',title:'教资笔试报名需要提前准备哪些材料？',body:'第一次报名，想知道照片规格和学籍证明要不要提前开。',who:'匿名同学',anon:true,time:'昨天',likes:45,favs:38,imgs:[],solved:true,comments:[{who:'周同学',text:'照片是 jpg，小于 200K，白底；在校生不用开学籍证明，系统自动核验。',time:'昨天'}]},
+    {id:'p5',zone:'校园闲聊',title:'今天的晚霞好看到不想去上晚课',body:'图书馆顶楼拍的，五点十分左右最好看，明天天气好的话可以去蹲。',who:'孙同学',anon:false,time:'昨天',likes:88,favs:12,imgs:['sunset-1','sunset-2','sunset-3'],solved:false,comments:[{who:'匿名同学',text:'第二张绝了，西边那片云像一条鱼',time:'昨天'}]},
+    {id:'p6',zone:'组队找搭子',title:'每周二四晚跑步搭子，5 公里配速 6 分左右',body:'东操场 21:00 集合，已有 3 人，欢迎再来两位，跑完一起拉伸。',who:'钱同学',anon:false,time:'2 天前',likes:19,favs:4,imgs:['track'],solved:false,comments:[]}
+  ],
+  myPosts:[],
+  pendingPosts:[
+    {id:'pp1',zone:'校园闲聊',title:'九成新高数教材，免费送',body:'同济第八版上下册，有少量笔记，免费送给需要的学弟学妹。',who:'吴同学',time:'12 分钟前',check:'ok',imgs:['textbook']},
+    {id:'pp2',zone:'失物招领',title:'急！在食堂捡到校园卡',body:'卡上名字是陈某某，请联系 138****5521 领取。',who:'匿名同学',time:'35 分钟前',check:'risk',risk:'疑似包含手机号',imgs:[]}
+  ],
+  reports:[
+    {id:'r1',type:'广告诈骗',level:'高',target:'帖子《期末代写论文，保过》',excerpt:'专业代写课程论文、实验报告，加 V 详聊……',time:'今天 09:40',by:3},
+    {id:'r2',type:'人身攻击',level:'中',target:'评论：“这种问题都问，脑子呢”',excerpt:'位于帖子《教资笔试报名需要提前准备哪些材料？》',time:'昨天 22:15',by:1}
+  ],
+  notices:[
+    {id:'n1',type:'活动报名',title:'冬至包饺子，学院联谊活动报名',org:'学生会生活部',pub:'11-30',pinned:true,img:'dumpling-table',banner:'banner-dumpling',when:'12 月 21 日 17:00',where:'学生活动中心一楼',cap:80,joined:52,deadline:'12 月 18 日',review:false,reads:612,body:'面皮和馅料由学生会准备，现场分组包饺子，每组 6 人。参与可认定志愿服务时长 2 小时。',status:null,sub:false,fav:false},
+    {id:'n2',type:'志愿招募',title:'期末考场引导志愿者招募 20 人',org:'青年志愿者协会',pub:'12-01',img:'volunteer',when:'12 月 29 日至 1 月 9 日',where:'教学楼 A、B 区',cap:20,joined:14,deadline:'12 月 10 日',review:true,reads:388,body:'负责考场楼层引导和失物收集，每班次 2 小时，可选择 3 个以上班次。录用后会通过消息通知。',status:null,sub:false,fav:false},
+    {id:'n3',type:'比赛揭榜',title:'揭榜挂帅：学院迎新晚会主视觉设计',org:'学生会宣传部',pub:'11-29',img:'welcome',banner:'welcome',when:'12 月 15 日截稿',where:'线上提交',cap:8,joined:3,deadline:'12 月 8 日',review:true,pitch:true,reads:274,body:'需要完成主海报、门票和舞台屏幕背景三件套。揭榜时请简要说明设计思路和过往作品，最多 8 个团队揭榜，入选作品署名展示并计贡献值 +3。',status:null,sub:false,fav:false},
+    {id:'n4',type:'普通通知',title:'关于秋季学期学生证集中补办的通知',org:'学院学生工作办公室',pub:'11-26',pinned:true,reads:903,body:'12 月 5 日、12 月 12 日 14:00–17:00 在学生活动中心 102 集中办理。请携带一寸白底照片一张，工本费 10 元。',status:null,sub:false,fav:false},
+    {id:'n5',type:'结果公示',title:'11 月“优秀提案”与“本月助人星”公示',org:'学生会权益部',pub:'11-30',reads:455,body:'优秀提案：食堂二楼周末早餐恢复开放（匿名提交）、宿舍区增设快递暂存架（2024 级）。\n本月助人星：周同学、王同学、赵同学。\n公示期 3 天，如有异议请在意见通提交。',status:null,sub:false,fav:false},
+    {id:'n6',type:'活动报名',title:'考研经验分享会（线上加线下）',org:'学生会学习部',pub:'11-28',img:'talk-hall',banner:'talk-hall',when:'12 月 6 日 19:00',where:'B101 及腾讯会议',cap:120,joined:120,deadline:'12 月 5 日',review:false,reads:701,body:'邀请 3 位已上岸的学长学姐分享择校与复习规划。线下名额已满，可加入候补，有人取消时按顺序递补。',status:null,sub:false,fav:false}
+  ],
+  draftNotices:[{id:'dn1',type:'活动报名',title:'元旦趣味运动会项目报名',org:'学生会体育部',by:'学生会 林同学',time:'今天 11:02'}],
+  roster:[
+    {name:'陈佳怡',cls:'2024 级 软件 1 班',st:'pending'},{name:'郭子豪',cls:'2025 级 计科 3 班',st:'pending'},{name:'何雨桐',cls:'2023 级 计科 2 班',st:'accepted'},{name:'黄子涵',cls:'2024 级 网络 1 班',st:'accepted'},{name:'蒋明轩',cls:'2025 级 软件 2 班',st:'waitlist'}
+  ],
+  msgs:[
+    {t:'你的意见已答复',d:'3 号宿舍楼晚上 10 点后热水时冷时热',time:'12-01 15:30',unread:true,go:['opinion',{id:'o1'}]},
+    {t:'意见已受理',d:'图书馆三楼自习区插座有一半不通电',time:'12-01 16:20',unread:true,go:['opinion',{id:'o2'}]},
+    {t:'报名提醒',d:'冬至包饺子活动报名 12 月 18 日截止',time:'11-30 12:00',unread:false,go:['notice',{id:'n1'}]}
+  ],
+  audit:[
+    {who:'学生会 林同学（审核员）',act:'驳回帖子',target:'《出二手耳机，200 出》',reason:'首期不开放二手交易',time:'昨天 18:20'},
+    {who:'王老师（超级管理员）',act:'查看匿名意见提交人',target:'YJ-20261125-0007',reason:'涉及宿舍安全，需当面了解情况',time:'11-26 10:05'}
+  ],
+  d:null,oFilter:'all',oTab:'hall',q:'',cat:'全部',zone:'全部',sort:'new',ntype:'全部',admF:'pending'
+}}
+let st=seed();
+
+/* 路由 */
+const cur=()=>st.stack[st.stack.length-1];
+let lastKey='';
+function go(p,a={}){st.stack.push({p,a});render()}
+function back(){if(st.stack.length>1){st.stack.pop();render()}}
+function tab(p){st.stack=[{p,a:{}}];render()}
+function replaceTo(p,a={}){st.stack[st.stack.length-1]={p,a};render()}
+function need(fn){if(!st.bound){dialog('请先绑定学院身份','绑定后才能提意见、发帖和报名。','去绑定',()=>go('bind'));return}fn()}
+
+function render(){
+  const {p,a}=cur(),pg=P[p],key=p+JSON.stringify(a);
+  const body=$('#body'),keep=key===lastKey&&body?body.scrollTop:0;
+  const title=typeof pg.title==='function'?pg.title(a):pg.title;
+  const unread=st.msgs.filter(m=>m.unread).length;
+  const bar=pg.bar&&pg.bar(a);
+  $('#screen').innerHTML=`
+  <div class="statusbar"><span class="num">9:41</span><svg viewBox="0 0 64 12" width="64"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="1" width="3" height="11" rx="1"/><rect x="36" y="1" width="24" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="38" y="3" width="17" height="7" rx="1.5"/><rect x="61" y="4.5" width="2" height="4" rx="1"/></svg></div>
+  <header class="nav ${pg.noline?'':'line'}">${st.stack.length>1?`<button class="nav-back" aria-label="返回" onclick="back()">${ic('left')}</button>`:''}<h2>${title}</h2><div class="capsule" aria-hidden="true"><span><span class="dots"><b></b><b></b><b></b></span></span><i></i><span><span class="ring"></span></span></div></header>
+  <main class="body${pg.anim&&key!==lastKey?' anim':''}" id="body">${pg.render(a||{})}</main>
+  ${pg.fab?pg.fab(a):''}
+  ${bar?`<div class="actionbar">${bar}</div>`:''}
+  ${pg.tab?`<nav class="tabbar">${[['home','home','首页'],['opinions','opinion','意见通'],['wall','wall','校园墙'],['notices','notice','揭榜通知'],['me','me','我的']].map(([k,i,l])=>`<button class="${p===k?'on':''}" onclick="tab('${k}')">${ic(i)}<span>${l}</span>${k==='me'&&unread&&st.bound?`<span class="dot num">${unread}</span>`:''}</button>`).join('')}</nav>`:''}`;
+  $('#body').scrollTop=keep;lastKey=key;
+  if(pg.after)pg.after(a);
+  sideUpdate();
+}
+
+/* 弹层 */
+let layerTok=0,dlgFn=null;
+function openLayer(html){layerTok++;const L=$('#layer');L.innerHTML=html;requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('on')))}
+function closeLayer(){const t=++layerTok,L=$('#layer');L.classList.remove('on');setTimeout(()=>{if(t===layerTok)L.innerHTML=''},300)}
+function sheet(html){openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="sheet" role="dialog" aria-modal="true">${html}</div>`)}
+function dialog(t,m,ok,fn,danger){dlgFn=fn;openLayer(`<div class="scrim"></div><div class="dialog" role="alertdialog"><h3>${t}</h3><p>${m}</p><div class="acts"><button onclick="closeLayer()">取消</button><button class="${danger?'danger':''}" onclick="closeLayer();dlgFn()">${ok}</button></div></div>`)}
+let toastT;function toast(m){const T=$('#toast');T.textContent=m;T.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>T.classList.remove('on'),1800)}
+function pickOpt(btn){btn.parentNode.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b===btn))}
+
+/* 公共片段 */
+function slaBar(o){
+  if(!o.sla||!['pending','processing','review'].includes(o.status))return'';
+  const {kind,used,total}=o.sla,left=total-used,over=left<0;
+  const cls=over?'over':left<=1?'warn':'';
+  const txt=o.urgent?'<b>紧急，当日内响应</b>':over?`<b>${kind}已超期 ${-left} 个工作日</b>`:`${kind}还剩 <b class="num">${left}</b> 个工作日`;
+  return`<div class="sla ${cls}"><div class="sla-top"><span>${txt}</span><span class="num muted">时限 ${total} 个工作日</span></div><div class="sla-cells">${Array.from({length:Math.max(total,used)},(_,i)=>`<i class="${i<used?'used':''}"></i>`).join('')}</div></div>`;
+}
+const overdue=o=>o.sla&&o.sla.used>o.sla.total&&o.status==='pending';
+function opRow(o,admin){
+  return`<button class="row" onclick="go('${admin?'admOpinion':'opinion'}',{id:'${o.id}'})"><div class="main"><div class="t">${o.urgent?tag('紧急','red')+' ':''}${esc(o.title)}</div><div class="s"><span>${o.cat}</span><span>${o.unit}</span>${admin&&overdue(o)?'<span class="stx red">已超期</span>':''}</div></div>${stx(...OS[o.status])}</button>`;
+}
+function caseRow(c){return`<button class="row" onclick="go('case',{id:'${c.id}'})"><div class="main"><div class="t">${esc(c.q)}</div><div class="s"><span>${c.cat}</span><span class="num">${c.views} 人看过</span><span class="num">满意度 ${c.rate}</span></div></div>${ic('right','sm chev')}</button>`}
+function solveStx(p){const s=SOLVE[p.zone];return s?(p.solved?stx(s[1],'gray'):stx(s[0],'green')):''}
+function postItem(p){
+  return`<button class="post" onclick="go('post',{id:'${p.id}'})"><div class="who">${avatar(p.who,p.anon)}<b>${esc(p.who)}</b><span class="tm">${p.time}</span>${p.review?stx('审核中','amber'):solveStx(p)}</div><h4>${esc(p.title)}</h4><p>${esc(p.body)}</p>${pics(p.imgs)}<div class="foot"><span class="z">${p.zone}</span><span>${ic('heart')}<i class="num" style="font-style:normal">${p.likes}</i></span><span>${ic('comment')}<i class="num" style="font-style:normal">${p.comments.length}</i></span></div></button>`;
+}
+function ntcStatus(n){return n.status==='pending'?stx('待审核','amber'):n.status==='accepted'?stx(n.pitch?'已揭榜':'已报名','green'):n.status==='waitlist'?stx('候补中','amber'):''}
+function ntcItem(n){
+  const full=n.cap&&n.joined>=n.cap;
+  return`<button class="ntc" onclick="go('notice',{id:'${n.id}'})"><div class="m"><h4>${n.pinned?tag('置顶','red'):''}${esc(n.title)}</h4>
+  ${n.cap?`<div class="fill ${full?'full':''}"><div class="bar"><i style="width:${Math.min(100,n.joined/n.cap*100)}%"></i></div><span class="num">${full?'已满，可候补':`${n.joined}/${n.cap}`}</span></div>`:''}
+  <div class="s"><span>${n.type}</span><span>${n.org}</span><span class="num">${n.pub}</span>${ntcStatus(n)}</div></div>${n.img?`<img src="${src(n.img)}" alt="" loading="lazy">`:''}</button>`;
+}
+const allPosts=()=>[...st.myPosts,...st.posts];
+const findPost=id=>allPosts().find(p=>p.id===id)||st.pendingPosts.find(p=>p.id===id);
+const findOp=id=>st.ops.find(o=>o.id===id);
+const findN=id=>st.notices.find(n=>n.id===id);
+
+const P={};
+
+P.bind={title:'绑定学院身份',render:()=>`<div class="bind">
+  <h1>绑定学院身份</h1>
+  <p>用学号和姓名匹配学院名册，绑定后可以提意见、发帖和报名活动。</p>
+  <div class="form"><label class="field"><span>学号</span><input id="f-sno" inputmode="numeric" maxlength="12" placeholder="请输入学号" value="${st.bound?st.me.sno:''}"></label>
+  <label class="field"><span>姓名</span><input id="f-name" maxlength="10" placeholder="请输入姓名" value="${st.bound?st.me.full:''}"></label></div>
+  <p class="err" id="bind-err" role="alert"></p>
+  <label class="agree"><input type="checkbox" id="f-agree"><span>已阅读并同意<a href="javascript:void(0)" onclick="go('privacy')">《用户服务协议》《隐私保护指引》</a></span></label>
+  <button class="btn primary block" onclick="doBind()">绑定</button>
+  <button class="btn text block" style="margin-top:8px" onclick="tab('home')">暂不绑定，先看看</button>
+  <p class="note" style="text-align:center;margin-top:24px">学号加密保存，不会对其他同学展示。<br>名册里查不到请联系辅导员。</p>
+</div>`};
+function doBind(){
+  const sno=$('#f-sno').value.trim(),name=$('#f-name').value.trim(),E=$('#bind-err');
+  if(!/^\d{8,12}$/.test(sno))return E.textContent='学号应为 8–12 位数字。';
+  if(!name)return E.textContent='请输入姓名。';
+  if(!$('#f-agree').checked)return E.textContent='请先阅读并勾选同意隐私保护指引。';
+  if(sno==='00000000')return E.textContent='名册中没有这个学号和姓名，请核对后重试，或联系辅导员。';
+  st.bound=true;st.me.sno=sno;st.me.full=name;st.me.name=name[0]+'同学';
+  toast('绑定成功');tab('home');
+}
+
+P.privacy={title:'隐私保护指引',render:()=>`<div class="art" style="background:#fff;min-height:100%"><h1>隐私保护指引</h1><div class="txt">我们只收集实现功能所必需的信息：
+
+微信身份标识，用于登录。
+姓名、学号（加密存储）、年级、班级，用于确认你是本学院学生。
+你主动提交的意见、帖子、评论、图片和报名说明。
+必要的操作记录，用于处理违规内容和安全审计。
+
+不会收集通讯录、精确位置、身份证照片和人脸信息。
+
+选择“前台匿名”时，其他同学看不到你的姓名；学院处理违规或安全事件时，可由超级管理员按权限查看提交人，每次查看都会记录原因。</div></div>`};
+
+P.home={title:'学院服务',tab:true,noline:true,render:()=>{
+  const active=st.ops.filter(o=>o.mine&&['pending','processing','answered','review'].includes(o.status));
+  const toRate=st.ops.filter(o=>o.mine&&o.status==='answered').length;
+  const openN=st.notices.filter(n=>n.cap&&n.joined<n.cap).length;
+  const banners=st.notices.filter(n=>n.banner);
+  const ns=[...st.notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)).slice(0,4);
+  const hot=[...st.posts].sort((a,b)=>(b.likes+b.comments.length*3)-(a.likes+a.comments.length*3)).slice(0,3);
+  return`<div class="home-search"><button class="search" onclick="go('search')">${ic('search','sm')}<span>搜索通知、失物、常见问题</span></button></div>
+  <div class="swiper"><div class="track" id="swp" onscroll="swpDots()">${banners.map(n=>`<button class="slide" onclick="go('notice',{id:'${n.id}'})"><img src="${src(n.banner)}" alt=""><div class="cap"><b>${esc(n.title.replace('揭榜挂帅：',''))}</b><small>${n.when}　${n.where}</small></div></button>`).join('')}</div><div class="dots" id="swpd">${banners.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>
+  <div class="entries">
+    <button onclick="tab('opinions')">${ic('opinion')}<b>意见通</b><small class="${st.bound&&toRate?'hot':''}">${st.bound&&toRate?`${toRate} 条待评价`:'提意见 查进度'}</small></button>
+    <button onclick="tab('wall')">${ic('wall')}<b>校园墙</b><small>今天 12 条新帖</small></button>
+    <button onclick="tab('notices')">${ic('notice')}<b>揭榜通知</b><small>${openN} 项报名中</small></button>
+  </div>
+  <div class="home-block"><div class="sec"><h3>通知公告</h3><button onclick="tab('notices')">更多${ic('right')}</button></div>
+  ${ns.map(n=>`<button class="nrow" onclick="go('notice',{id:'${n.id}'})">${n.pinned?tag('置顶','red'):''}<span class="tt">${esc(n.title)}</span><span class="d num">${n.pub}</span></button>`).join('')}<div style="height:6px"></div></div>
+  ${st.bound&&active.length?`<div class="home-block"><div class="sec"><h3>我的意见</h3><button onclick="st.oTab='mine';tab('opinions')">全部${ic('right')}</button></div>
+  ${active.slice(0,2).map(o=>`<button class="nrow" onclick="go('opinion',{id:'${o.id}'})"><span class="tt">${esc(o.title)}</span>${stx(...OS[o.status])}</button>`).join('')}<div style="height:6px"></div></div>`:''}
+  <div class="home-block" style="margin-bottom:14px"><div class="sec"><h3>校园墙热帖</h3><button onclick="tab('wall')">更多${ic('right')}</button></div>
+  ${hot.map(p=>`<button class="mini-post" onclick="go('post',{id:'${p.id}'})"><div class="m"><div class="tt">${esc(p.title)}</div><div class="s">${p.zone}　<span class="num">${p.comments.length} 评论　${p.likes} 赞</span></div></div>${p.imgs.length?`<img src="${src(p.imgs[0])}" alt="">`:''}</button>`).join('')}</div>`}};
+function swpDots(){const t=$('#swp');if(!t)return;const i=Math.round(t.scrollLeft/t.clientWidth);document.querySelectorAll('#swpd i').forEach((d,k)=>d.classList.toggle('on',k===i))}
+let swpTimer=setInterval(()=>{const t=$('#swp');if(!t||document.hidden||$('#layer').classList.contains('on'))return;const n=t.children.length,i=Math.round(t.scrollLeft/t.clientWidth);t.scrollTo({left:((i+1)%n)*t.clientWidth,behavior:'smooth'})},4500);
+
+P.search={title:'搜索',render:()=>{
+  const q=st.q.trim();
+  const res=q?[
+    ...st.notices.filter(n=>(n.title+n.body).includes(q)).map(n=>['通知',n.title,`go('notice',{id:'${n.id}'})`]),
+    ...st.cases.filter(c=>(c.q+c.a).includes(q)).map(c=>['意见案例',c.q,`go('case',{id:'${c.id}'})`]),
+    ...allPosts().filter(p=>(p.title+p.body).includes(q)).map(p=>['校园墙',p.title,`go('post',{id:'${p.id}'})`])]:[];
+  return`<div class="home-search" style="padding-top:8px"><label class="search">${ic('search','sm')}<input id="sq" placeholder="门禁卡、保温杯、志愿" value="${esc(st.q)}" oninput="st.q=this.value;render();setTimeout(()=>{const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)})"></label></div>
+  ${!q?`<div class="pad"><div class="lbl">大家都在搜</div><div class="chips" style="flex-wrap:wrap">${['门禁卡','奖学金','志愿','保温杯','考研'].map(k=>`<button class="chip" style="background:#fff" onclick="st.q='${k}';render()">${k}</button>`).join('')}</div></div>`:
+  res.length?`<div class="feed" style="margin-top:8px">${res.map(([k,t,f])=>`<button class="row" onclick="${f}"><div class="main"><div class="t">${esc(t)}</div><div class="s">${k}</div></div>${ic('right','sm chev')}</button>`).join('')}</div>`:
+  `<div class="empty" style="margin-top:8px"><b>没有找到“${esc(q)}”相关内容</b>可以换个关键词，或直接把问题提给学院<br><button class="btn ghost sm" onclick="need(startOpinion)">提意见</button></div>`}`}};
+
+/* 意见通 */
+P.opinions={title:'意见通',tab:true,noline:true,render:()=>{
+  const tabs=`<div class="utabs"><button class="${st.oTab==='hall'?'on':''}" onclick="st.oTab='hall';render()">咨询大厅</button><button class="${st.oTab==='mine'?'on':''}" onclick="st.oTab='mine';render()">我的意见</button></div>`;
+  if(st.oTab==='mine'){
+    if(!st.bound)return tabs+`<div class="empty"><b>绑定后查看你的意见</b>提交过的意见和处理进度都在这里<br><button class="btn ghost sm" onclick="go('bind')">去绑定</button></div>`;
+    const mine=st.ops.filter(o=>o.mine),F=[['all','全部'],['pending','待受理'],['processing','处理中'],['answered','待评价'],['closed','已办结']];
+    const list=mine.filter(o=>st.oFilter==='all'||o.status===st.oFilter);
+    return tabs+`<div class="bar-white" style="border-bottom:1px solid var(--line)"><div class="chips">${F.map(([k,l])=>`<button class="chip ${st.oFilter===k?'on':''}" onclick="st.oFilter='${k}';render()">${l}${k==='all'?'':` <span class="num">${mine.filter(o=>o.status===k).length}</span>`}</button>`).join('')}</div></div>
+    <div class="feed fabpad">${list.length?list.map(o=>opRow(o)).join(''):`<div class="empty">暂无该状态的意见</div>`}</div>`;
+  }
+  const cats=['全部',...CATS.map(c=>c[0])];
+  const list=st.cases.filter(c=>st.cat==='全部'||c.cat===st.cat);
+  return tabs+`<div class="bar-white"><button class="search" onclick="go('search')">${ic('search','sm')}<span>先搜一搜，可能已有答复</span></button>
+  <div class="chips" style="margin-top:10px">${cats.map(c=>`<button class="chip ${st.cat===c?'on':''}" onclick="st.cat='${c}';render()">${c}</button>`).join('')}</div></div>
+  <div class="sorter"><span>本周已答复 <span class="num">23</span> 条，平均 <span class="num">1.6</span> 个工作日</span></div>
+  ${list.filter(c=>c.faq).length?`<div class="sec" style="padding-top:4px"><h3>常见问题</h3></div><div class="feed">${list.filter(c=>c.faq).map(caseRow).join('')}</div>`:''}
+  <div class="sec"><h3>已办结案例</h3></div><div class="feed fabpad">${list.filter(c=>!c.faq).length?list.filter(c=>!c.faq).map(caseRow).join(''):`<div class="empty">该分类暂无公开案例</div>`}</div>`},
+  fab:()=>`<button class="fab" onclick="need(startOpinion)">${ic('plus')}我要提意见</button>`};
+
+P.case={title:'案例详情',render:({id})=>{const c=st.cases.find(x=>x.id===id);return`<div style="background:#fff"><div class="art"><h1>${esc(c.q)}</h1><div class="meta"><span>${c.cat}</span><span class="num">${c.views} 人看过</span><span class="num">满意度 ${c.rate}</span></div></div>
+  <div class="reply" style="margin-top:0"><div class="who">学院答复</div><p>${esc(c.a)}</p></div></div>
+  <div class="pad"><p class="note">没解决你的问题？可以再提一条意见，老师会看到这条案例作为背景。</p>
+  <button class="btn ghost block" style="margin-top:14px" onclick="need(()=>startOpinion('${c.cat}'))">我的情况不同，提意见</button>
+  <button class="btn text block" style="margin-top:4px;font-size:13px;color:var(--text-3)" onclick="reportSheet('内容')">举报</button></div>`}};
+
+/* 提意见 */
+function startOpinion(cat){const c=CATS.find(x=>x[0]===cat);st.d={step:1,cat:c?c[0]:'',unit:c?c[1]:'',urgent:false,title:'',body:'',imgs:[],anon:true};go('opNew')}
+P.opNew={title:'提意见',render:()=>{
+  const d=st.d,s=['选择类别','描述问题','确认提交'];
+  const steps=`<div class="steps">${s.map((t,i)=>`<div class="${i+1===d.step?'on':i+1<d.step?'done':''}"><b>${i+1<d.step?'✓':i+1}</b>${t}</div>`).join('')}</div>`;
+  if(d.step===1)return`<div class="pad">${steps}
+    <div class="lbl">问题类别</div>
+    <div class="chip-grid">${CATS.map(([c,u])=>`<button class="chip ${d.cat===c?'on':''}" onclick="st.d.cat='${c}';st.d.unit='${u}';render()">${c}</button>`).join('')}</div>
+    <div class="lbl">受理单位<span>按类别自动匹配，可修改</span></div>
+    <div class="group form"><label class="field"><span>交给</span><select onchange="st.d.unit=this.value">${UNITS.map(u=>`<option ${d.unit===u?'selected':''}>${u}</option>`).join('')}</select></label></div>
+    <div class="group" style="margin-top:10px"><button class="row" onclick="st.d.urgent=!st.d.urgent;render()"><div class="main"><div class="t">涉及人身或消防安全</div><div class="s">标为紧急，当日内响应</div></div><span class="switch ${d.urgent?'on':''}" role="switch" aria-checked="${d.urgent}"></span></button></div>
+    <p class="err" id="op-err" role="alert"></p></div>`;
+  if(d.step===2)return`<div class="pad">${steps}
+    <div class="group" style="margin-top:10px"><input class="title-in" maxlength="30" placeholder="标题：一句话说明问题" value="${esc(d.title)}" oninput="st.d.title=this.value;relate(this.value)">
+    <div class="area"><textarea maxlength="500" placeholder="写清楚地点、时间和影响，例如：3 号楼 4 层每天 22:00 后热水两三分钟就变凉" oninput="st.d.body=this.value;$('#cnt').textContent=this.value.length">${esc(d.body)}</textarea><div class="cnt"><span id="cnt" class="num">${d.body.length}</span>/500</div></div>
+    ${uploader()}</div>
+    <div id="relate"></div>
+    <p class="err" id="op-err" role="alert"></p></div>`;
+  return`<div class="pad">${steps}
+    <div class="lbl">展示方式</div>
+    <div class="group">
+      <button class="choice ${d.anon?'on':''}" onclick="st.d.anon=true;render()"><span class="radio"></span><span><b>匿名</b><small>其他同学看不到你的姓名和班级，学院处理违规时可追溯</small></span></button>
+      <button class="choice ${!d.anon?'on':''}" onclick="st.d.anon=false;render()"><span class="radio"></span><span><b>实名</b><small>显示“${esc(st.me.name)}”，方便老师当面沟通</small></span></button>
+    </div>
+    <div class="lbl">确认内容</div>
+    <div class="group"><dl class="kv"><dt>类别</dt><dd>${d.cat}${d.urgent?'　'+tag('紧急','red'):''}</dd><dt>受理单位</dt><dd>${d.unit}</dd><dt>标题</dt><dd>${esc(d.title)}</dd><dt>图片</dt><dd class="num">${d.imgs.length} 张</dd></dl></div>
+    <p class="note">${d.urgent?'紧急意见当日内响应。':'2 个工作日内受理，5 个工作日内正式答复。'}超期会自动提醒负责老师。</p></div>`},
+  bar:()=>{const s=st.d.step;return`${s>1?`<button class="btn ghost" onclick="st.d.step--;render()">上一步</button>`:''}<button class="btn primary" onclick="opNext()">${s<3?'下一步':'提交'}</button>`}};
+function uploader(){const a=st.d.imgs;return`<div class="uploader">${a.map((n,i)=>`<div class="up-item"><img src="${src(n)}" alt=""><button aria-label="删除图片" onclick="st.d.imgs.splice(${i},1);render()">${ic('x')}</button></div>`).join('')}${a.length<3?`<button class="up-add" onclick="addImg()">${ic('camera')}<span class="num">${a.length}/3</span></button>`:''}</div>`}
+function addImg(){const a=st.d.imgs;a.push(POOL.find(n=>!a.includes(n)));render()}
+function relate(v){const hit=st.cases.filter(c=>['热水','奖学金','门禁','食堂','加分','综测','早餐'].some(k=>v.includes(k)&&(c.q+c.a).includes(k)));$('#relate').innerHTML=hit.length?`<div class="lbl">相似问题已有答复</div><div class="group">${hit.map(caseRow).join('')}</div>`:''}
+function opNext(){
+  const d=st.d,E=m=>$('#op-err').textContent=m;
+  if(d.step===1&&!d.cat)return E('请选择问题类别。');
+  if(d.step===2){if(d.title.trim().length<4)return E('标题至少 4 个字。');if(d.body.trim().length<10)return E('描述至少 10 个字，写清地点和影响。')}
+  if(d.step<3){d.step++;return render()}
+  openLayer(`<div class="scrim"></div><div class="sheet wxsub"><div class="app"><i>学</i>学院服务 申请发送以下消息</div><label>意见处理进度通知<input type="checkbox" checked></label><div class="keep"><input type="checkbox" style="accent-color:#07C160;width:14px;height:14px">总是保持以上选择，不再询问</div><div class="acts"><button class="btn no" onclick="closeLayer();submitOp(false)">取消</button><button class="btn ok" onclick="closeLayer();submitOp(true)">允许</button></div></div>`);
+}
+function submitOp(sub){
+  const d=st.d,n=String(st.ops.length+4).padStart(4,'0'),id='o'+Date.now();
+  st.ops.unshift({id,no:'YJ-20261202-'+n,title:d.title.trim(),body:d.body.trim(),cat:d.cat,unit:d.unit,status:'pending',anon:d.anon,mine:true,author:st.me.full+' '+st.me.sno,imgs:[...d.imgs],urgent:d.urgent,log:[{s:0,t:'刚刚',n:'你提交了意见'}],sla:{kind:'受理',used:0,total:d.urgent?1:2}});
+  st.stack.pop();go('opDone',{id,sub});
+}
+P.opDone={title:'提交成功',render:({id,sub})=>{const o=findOp(id);return`<div class="result"><div class="okmark">${ic('check')}</div><h2>提交成功</h2><p>${o.urgent?'已标为紧急，负责老师今天内会响应。':`${o.unit}将在 12 月 4 日前受理。`}<br>${sub?'有进度时会通过微信通知你。':'可以在“我的意见”查看进度。'}</p><div class="code num">意见编号 ${o.no}</div>
+  <div class="acts"><button class="btn primary block" onclick="replaceTo('opinion',{id:'${id}'})">查看进度</button><button class="btn ghost block" onclick="st.oTab='mine';tab('opinions')">返回意见通</button></div></div>`}};
+
+function opHead(o){return`<div class="art"><h1>${o.urgent?tag('紧急','red')+' ':''}${esc(o.title)}</h1><div class="meta"><span>${o.cat}</span><span>${o.unit}</span><span>${o.anon?'匿名':'实名'}</span><span class="num">${o.no}</span></div><div class="txt">${esc(o.body)}</div>${pics(o.imgs,'detail')}</div>`}
+function echoTrack(o){
+  const reach={pending:0,processing:2,answered:3,review:2,closed:4,withdrawn:0,rejected:1}[o.status];
+  return`<div class="echo">${STEPS.map((s,i)=>{const l=[...o.log].reverse().find(x=>x.s===i);const done=i<=reach&&(l||i===4&&o.status==='closed');const now=i===reach+1&&!['closed','withdrawn','rejected'].includes(o.status);
+    return`<div class="echo-step ${done?'done':now?'now':'todo'}" style="--i:${i}"><div class="rail"><span class="node"></span><span class="seg ${i<reach?'fill':''}"></span></div><div><b>${s}</b>${l?`<p>${esc(l.n)}</p><small class="num">${l.t}</small>`:now?`<small>${o.status==='answered'?'等你评价':'进行中'}</small>`:''}</div></div>`}).join('')}</div>`;
+}
+P.opinion={title:'意见详情',anim:true,render:({id})=>{const o=findOp(id);
+  return`<div style="background:#fff"><div class="art" style="padding-bottom:0;display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600">${stx(...OS[o.status])}</span></div>${opHead(o)}${['pending','processing','review'].includes(o.status)?`<div style="padding:0 16px 16px">${slaBar(o)}</div>`:''}</div>
+  <div class="sec"><h3>处理进度</h3></div>
+  <div class="feed">${echoTrack(o)}
+  ${o.reply?`<div class="reply"><div class="who">${o.replyBy}</div><p>${esc(o.reply)}</p><small class="num">${o.replyAt} 答复</small></div>`:''}
+  ${o.status==='rejected'?`<div class="reply"><div class="who" style="color:var(--red)">未受理原因</div><p>${esc(o.reason)}</p></div>`:''}</div>
+  ${o.status==='answered'&&o.mine?rateBlock(o):''}
+  ${o.status==='closed'&&o.rating?`<div class="feed" style="margin-top:10px"><div class="row"><div class="main"><div class="t">我的评价</div><div class="s">${o.rateText?esc(o.rateText):'未填写文字评价'}</div></div><div class="stars mini">${[1,2,3,4,5].map(i=>`<button class="${i<=o.rating?'on':''}" tabindex="-1">${ic('star')}</button>`).join('')}</div></div></div>`:''}
+  ${o.addon?`<div class="feed" style="margin-top:10px"><div class="row"><div class="main"><div class="t">补充说明</div><div class="s">${esc(o.addon)}</div></div></div></div>`:''}
+  <div style="height:16px"></div>`},
+  bar:({id})=>{const o=findOp(id);if(!o.mine)return'';
+    if(o.status==='pending')return`<button class="btn ghost" onclick="dialog('撤回这条意见？','撤回后不会再被处理，需要时可以重新提交。','撤回',()=>{const o=findOp('${id}');o.status='withdrawn';o.log.push({s:0,t:'刚刚',n:'你撤回了意见'});render();toast('已撤回')},true)">撤回</button><button class="btn primary" onclick="addonSheet('${id}')">补充材料</button>`;
+    if(o.status==='processing'||o.status==='review')return`<button class="btn primary" onclick="addonSheet('${id}')">补充材料</button>`;
+    return'';}};
+function rateBlock(o){const r=o._r||0;return`<div class="sec"><h3>评价这次处理</h3></div><div class="feed" style="padding:16px">
+  <div class="stars">${[1,2,3,4,5].map(i=>`<button class="${i<=r?'on':''}" aria-label="${i} 星" onclick="findOp('${o.id}')._r=${i};render()">${ic('star')}</button>`).join('')}</div>
+  <p class="muted" style="font-size:13px;margin-top:6px">${['','没有解决','基本没解决','部分解决','解决了','完全解决'][r]||'问题解决了吗？'}</p>
+  ${r?`<textarea style="width:100%;margin-top:10px;min-height:64px;background:var(--fill);border:0;outline:0;border-radius:6px;padding:10px 12px;font-size:14.5px;resize:none" placeholder="说说原因（选填）" oninput="findOp('${o.id}')._t=this.value">${esc(o._t||'')}</textarea>
+  <div class="btnrow">${r<=2?`<button class="btn ghost sm" onclick="reviewOp('${o.id}')">申请复核</button>`:''}<button class="btn primary sm" onclick="rateOp('${o.id}')">提交评价</button></div>`:''}</div>`}
+function rateOp(id){const o=findOp(id);o.rating=o._r;o.rateText=o._t;o.status='closed';o.log.push({s:4,t:'刚刚',n:`你评价了 ${o._r} 星，意见办结`});if(o._r>=4){st.me.score+=5;st.me.week+=5}render();toast(o._r>=4?'感谢评价，贡献值 +5':'已办结，感谢反馈')}
+function reviewOp(id){dialog('申请复核？','意见会退回负责老师重新处理，并抄送超级管理员。','申请复核',()=>{const o=findOp(id);o.status='review';o.log.push({s:2,t:'刚刚',n:'你申请了复核，已抄送超级管理员'});o.sla={kind:'答复',used:0,total:5};render();toast('已申请复核')})}
+function addonSheet(id){sheet(`<h3>补充材料</h3><p class="sub">补充内容会追加到意见里，负责老师会收到提醒</p><textarea id="addon" maxlength="300" placeholder="例如：今天 22:30 又试了一次，热水 1 分钟就凉了"></textarea><p class="err" id="ad-err"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="const v=$('#addon').value.trim();if(v.length<4){$('#ad-err').textContent='至少写 4 个字。';return}const o=findOp('${id}');o.addon=v;closeLayer();render();toast('已补充')">提交</button></div>`)}
+
+/* 校园墙 */
+P.wall={title:'校园墙',tab:true,noline:true,render:()=>{
+  let list=allPosts().filter(p=>st.zone==='全部'||p.zone===st.zone);
+  if(st.sort==='hot')list=[...list].sort((a,b)=>(b.likes+b.favs*2+b.comments.length*3)-(a.likes+a.favs*2+a.comments.length*3));
+  if(st.sort==='open')list=list.filter(p=>SOLVE[p.zone]&&!p.solved);
+  return`<div class="utabs">${['全部',...ZONES].map(z=>`<button class="${st.zone===z?'on':''}" onclick="st.zone='${z}';render()">${z}</button>`).join('')}</div>
+  <div class="sorter">${[['new','最新'],['hot','热门'],['open','待解决']].map(([k,l])=>`<button class="${st.sort===k?'on':''}" onclick="st.sort='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="feed fabpad">${list.length?list.map(postItem).join(''):`<div class="empty"><b>${st.sort==='open'?'暂无待解决的帖子':'暂无帖子'}</b>点右下角“发帖”发布一条</div>`}</div>`},
+  fab:()=>`<button class="fab" onclick="need(startPost)">${ic('edit')}发帖</button>`};
+
+function startPost(){st.d={zone:st.zone!=='全部'?st.zone:'',title:'',body:'',imgs:[],anon:false};go('postNew')}
+P.postNew={title:'发帖',render:()=>{const d=st.d;return`<div class="pad">
+  <div class="lbl" style="margin-top:4px">选择分区</div>
+  <div class="chip-grid">${ZONES.map(z=>`<button class="chip ${d.zone===z?'on':''}" onclick="st.d.zone='${z}';render()">${z}</button>`).join('')}</div>
+  <div class="group" style="margin-top:12px"><input class="title-in" maxlength="30" placeholder="标题" value="${esc(d.title)}" oninput="st.d.title=this.value">
+  <div class="area"><textarea maxlength="1000" placeholder="${d.zone==='失物招领'?'在哪里捡到、物品特征、现在放在哪。不用留手机号，失主可以在评论区联系你':d.zone==='组队找搭子'?'做什么、需要几个人、希望对方会什么':'说说你想分享或求助的事'}" oninput="st.d.body=this.value;$('#cnt').textContent=this.value.length">${esc(d.body)}</textarea><div class="cnt"><span id="cnt" class="num">${d.body.length}</span>/1000</div></div>
+  ${uploader()}</div>
+  <div class="group" style="margin-top:10px"><button class="row" onclick="st.d.anon=!st.d.anon;render()"><div class="main"><div class="t">匿名发布</div></div><span class="switch ${d.anon?'on':''}" role="switch" aria-checked="${d.anon}"></span></button></div>
+  <p class="err" id="pe" role="alert"></p>
+  <p class="note">帖子审核通过后公开，工作时段一般 4 小时内完成。发布即表示同意<a href="javascript:void(0)" onclick="go('rules')">《社区公约》</a>。</p></div>`},
+  bar:()=>`<button class="btn primary" onclick="submitPost()">发布</button>`};
+function submitPost(){
+  const d=st.d,E=m=>$('#pe').textContent=m;
+  if(!d.zone)return E('请选择分区。');
+  if(d.title.trim().length<4)return E('标题至少 4 个字。');
+  if(d.body.trim().length<10)return E('正文至少 10 个字。');
+  if(/1[3-9]\d{9}|1[3-9]\d[\s\*-]{0,4}\d{4}/.test(d.body))return E('正文里有手机号。为保护隐私，请删掉号码，让对方在评论区联系你。');
+  const id='mp'+Date.now(),who=d.anon?'匿名同学':st.me.name;
+  st.myPosts.unshift({id,zone:d.zone,title:d.title.trim(),body:d.body.trim(),who,anon:d.anon,time:'刚刚',likes:0,favs:0,imgs:[...d.imgs],solved:false,comments:[],review:true,mine:true});
+  st.pendingPosts.unshift({id,zone:d.zone,title:d.title.trim(),body:d.body.trim(),who,time:'刚刚',check:'ok',imgs:[...d.imgs]});
+  st.stack.pop();go('postDone');
+}
+P.postDone={title:'发布',render:()=>`<div class="result"><div class="okmark wait">${ic('clock')}</div><h2>已提交审核</h2><p>审核通过后自动公开，并通知你。<br>工作时段一般 4 小时内完成。</p><div class="acts"><button class="btn primary block" onclick="tab('me');go('myPosts')">查看我的帖子</button><button class="btn ghost block" onclick="tab('wall')">返回校园墙</button></div></div>`};
+P.rules={title:'社区公约',render:()=>`<div class="art" style="background:#fff;min-height:100%"><h1>校园墙社区公约</h1><div class="txt">1. 只发和校园生活有关的内容：失物、寻物、组队、互助和日常分享。
+2. 不留手机号、宿舍号等个人信息，需要联系时在评论区沟通。
+3. 不发广告、代写、刷单、二手买卖和任何收费信息。
+4. 不人身攻击，不转发未经核实的消息。
+5. 失物找回、问题解决后请把帖子标为已解决。
+
+违规内容会被隐藏或删除，多次违规会限制发帖或封禁账号。每次处置都会记录原因，可在意见通申诉。</div></div>`};
+
+P.post={title:'详情',render:({id})=>{const p=findPost(id);const s=SOLVE[p.zone];
+  return`<div style="background:#fff"><div class="art">
+  <div class="author">${avatar(p.who,p.anon)}<div><b>${esc(p.who)}</b><small>${p.time}</small></div><span style="margin-left:auto">${p.review?stx('审核中','amber'):solveStx(p)}</span></div>
+  <h1 style="margin-top:14px">${esc(p.title)}</h1><div class="txt">${esc(p.body)}</div>${pics(p.imgs,'detail')}
+  <div class="meta" style="margin-top:12px"><span style="color:var(--accent)">${p.zone}</span><button style="margin-left:auto;color:var(--text-3);font-size:12.5px" onclick="reportSheet('帖子')">举报</button></div></div>
+  ${s&&p.mine&&!p.review?`<div class="solvebar"><span>${p.solved?`已标记为${s[1]}`:'解决后记得标记'}</span><button class="btn ${p.solved?'ghost':'primary'} sm" onclick="const p=findPost('${id}');p.solved=!p.solved;render();toast(p.solved?'已标记':'已恢复')">${p.solved?'恢复为'+s[0]:'标记为'+s[1]}</button></div>`:''}
+  ${st.role==='admin'&&!p.review?`<div class="solvebar"><span>管理员</span><button class="btn ghost sm" onclick="toOpinion('${id}')">转为意见工单</button></div>`:''}
+  </div>
+  <div class="sec"><h3>评论 <span class="num muted" style="font-weight:400">${p.comments.length}</span></h3></div>
+  <div class="feed" style="margin-bottom:16px">${p.comments.length?p.comments.map(c=>`<div class="cmt">${avatar(c.who,c.who==='匿名同学')}<div style="flex:1"><b>${esc(c.who)}</b><p>${esc(c.text)}</p><small>${c.time}</small></div></div>`).join(''):`<div class="empty" style="padding:28px">暂无评论</div>`}</div>`},
+  bar:({id})=>{const p=findPost(id);if(p.review)return`<span class="muted" style="flex:1;text-align:center;font-size:13px">审核通过后可以评论</span>`;
+    return`<input class="cmt-input" id="ci" maxlength="200" placeholder="说点什么…" onkeydown="if(event.key==='Enter')sendCmt('${id}')"><button class="iconbtn ${p.liked?'liked':''}" onclick="need(()=>{const p=findPost('${id}');p.liked=!p.liked;p.likes+=p.liked?1:-1;render()})">${ic('heart')}<span class="num">${p.likes}</span></button><button class="iconbtn ${p.fav?'on':''}" onclick="need(()=>{const p=findPost('${id}');p.fav=!p.fav;p.favs+=p.fav?1:-1;render();toast(p.fav?'已收藏':'已取消收藏')})">${ic('bookmark')}<span>收藏</span></button>`}};
+function sendCmt(id){need(()=>{const v=$('#ci').value.trim();if(!v)return toast('请输入评论内容');if(/1[3-9]\d{9}/.test(v))return toast('评论里不能留手机号');findPost(id).comments.push({who:st.me.name,text:v,time:'刚刚'});render();toast('已发布')})}
+function reportSheet(what){need(()=>{st._rt='';sheet(`<h3>举报${what}</h3><p class="sub">审核员会在 24 小时内处理，结果会通知你</p>${REPORT_TYPES.map(t=>`<button class="opt" onclick="st._rt='${t}';pickOpt(this)">${t}</button>`).join('')}<p class="err" id="rp-err" style="text-align:center"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="if(!st._rt){$('#rp-err').textContent='请选择举报原因。';return}closeLayer();toast('举报已提交')">提交</button></div>`)})}
+function toOpinion(id){const p=findPost(id);dialog('转为意见工单？',`《${esc(p.title)}》会作为一条意见进入意见台，原帖保留。`,'转为工单',()=>{st.ops.unshift({id:'o'+Date.now(),no:'YJ-20261202-'+String(st.ops.length+4).padStart(4,'0'),title:p.title,body:p.body+'\n（由校园墙帖子转入）',cat:'其他',unit:'学院学生工作办公室',status:'pending',anon:true,mine:false,author:p.who,imgs:p.imgs||[],log:[{s:0,t:'刚刚',n:'管理员由校园墙帖子转入'}],sla:{kind:'受理',used:0,total:2}});addAudit('帖子转为意见工单','《'+p.title+'》','校园墙集中反映');toast('已转入意见台')})}
+
+/* 揭榜通知 */
+P.notices={title:'揭榜通知',tab:true,noline:true,render:()=>{
+  const list=st.notices.filter(n=>st.ntype==='全部'||n.type===st.ntype).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  return`<div class="utabs">${['全部',...NTYPES].map(t=>`<button class="${st.ntype===t?'on':''}" onclick="st.ntype='${t}';render()">${t}</button>`).join('')}</div>
+  <div class="feed" style="margin-top:8px">${list.length?list.map(ntcItem).join(''):`<div class="empty"><b>暂无${st.ntype}</b></div>`}</div>`}};
+P.notice={title:'通知详情',render:({id})=>{const n=findN(id);const full=n.cap&&n.joined>=n.cap;
+  return`<div style="background:#fff">${n.img?`<img class="cover" src="${src(n.img)}" alt="" onclick="preview('${n.img}')">`:''}<div class="art"><h1>${esc(n.title)}</h1><div class="meta"><span>${n.org}</span><span class="num">${n.pub}</span><span class="num">阅读 ${n.reads}</span>${ntcStatus(n)}</div></div>
+  ${n.when?`<dl class="kv" style="border-top:1px solid var(--line)"><dt>类型</dt><dd>${n.type}</dd><dt>时间</dt><dd>${n.when}</dd><dt>地点</dt><dd>${n.where}</dd><dt>名额</dt><dd class="num">${n.joined}/${n.cap}${full?'（已满）':''}</dd><dt>截止</dt><dd>${n.deadline}</dd>${n.review?`<dt>录用</dt><dd>${n.pitch?'根据揭榜说明择优录用':'报名后由组织方审核'}</dd>`:''}</dl>`:''}
+  <div class="art" style="border-top:1px solid var(--line)"><div class="txt" style="margin-top:0">${esc(n.body)}</div></div></div>
+  <p class="note" style="padding:12px 16px">对活动安排有疑问？<a href="javascript:void(0)" onclick="need(()=>startOpinion('学生活动'))">在意见通提问</a></p>`},
+  bar:({id})=>{const n=findN(id),full=n.cap&&n.joined>=n.cap;
+    const sub=`<button class="iconbtn ${n.sub?'on':''}" onclick="need(()=>{const n=findN('${id}');n.sub=!n.sub;render();toast(n.sub?'已订阅，开始前一天提醒你':'已取消提醒')})">${ic('bell')}<span>${n.sub?'已订阅':'提醒'}</span></button><button class="iconbtn ${n.fav?'on':''}" onclick="need(()=>{const n=findN('${id}');n.fav=!n.fav;render();toast(n.fav?'已收藏':'已取消收藏')})">${ic('bookmark')}<span>收藏</span></button>`;
+    if(!n.cap)return sub+`<span style="flex:1"></span>`;
+    const verb=n.pitch?'揭榜':'报名';
+    if(n.status)return sub+`<button class="btn ghost" onclick="dialog('取消${n.status==='waitlist'?'候补':verb}？','${n.status==='waitlist'?'取消后会失去候补顺位。':'取消后名额会释放给候补同学。'}','确认取消',()=>cancelJoin('${id}'),true)">取消${n.status==='waitlist'?'候补':verb}</button>`;
+    return sub+`<button class="btn primary" onclick="need(()=>joinSheet('${id}'))">${full?'加入候补':n.pitch?'我要揭榜':'立即报名'}</button>`}};
+function joinSheet(id){const n=findN(id),full=n.joined>=n.cap,verb=n.pitch?'揭榜':full?'候补':'报名';
+  sheet(`<h3>确认${verb}</h3><p class="sub">${esc(n.title)}</p><dl class="kv"><dt>报名人</dt><dd>${esc(st.me.full)}，${st.me.grade} ${st.me.cls}</dd><dt>时间</dt><dd>${n.when}</dd>${full?`<dt>候补</dt><dd>排在第 <span class="num">3</span> 位</dd>`:''}</dl>
+  ${n.pitch||n.review?`<div class="field-l">${n.pitch?'揭榜说明（必填）':'报名说明（选填）'}</div><textarea id="jt" maxlength="300" placeholder="${n.pitch?'设计思路、团队成员、过往作品链接':'可以写空闲时间、相关经验'}"></textarea>`:''}
+  <p class="err" id="j-err"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="doJoin('${id}')">确认${verb}</button></div>`)}
+function doJoin(id){const n=findN(id),t=$('#jt');if(n.pitch&&(!t||t.value.trim().length<10)){$('#j-err').textContent='揭榜说明至少 10 个字，组织方要据此选择团队。';return}
+  const full=n.joined>=n.cap;n.status=full?'waitlist':n.review?'pending':'accepted';if(!full)n.joined++;closeLayer();render();
+  toast(full?'已加入候补':n.review?'已提交，审核结果会通知你':'报名成功')}
+function cancelJoin(id){const n=findN(id);if(n.status!=='waitlist')n.joined--;n.status=null;render();toast('已取消')}
+
+/* 我的 */
+P.me={title:'我的',tab:true,noline:true,render:()=>{
+  if(!st.bound)return`<div class="me-head"><span class="avatar anon" style="width:60px;height:60px">${ic('me')}</span><div style="flex:1"><b>未绑定身份</b><small>绑定后可提意见、发帖和报名</small></div><button class="btn primary sm" onclick="go('bind')">去绑定</button></div><div class="pad">${meLinks()}</div>`;
+  const unread=st.msgs.filter(m=>m.unread).length,mine=st.ops.filter(o=>o.mine);
+  return`<div class="me-head">${avatar(st.me.full,false)}<div><b>${esc(st.me.full)}<span class="ok">已认证</span></b><small>${st.me.grade} ${st.me.cls}</small></div></div>
+  <div class="me-nums"><button onclick="go('score')"><b class="num">${st.me.score}</b><small>贡献值</small></button><button onclick="st.oTab='mine';tab('opinions')"><b class="num">${mine.length}</b><small>意见</small></button><button onclick="go('myJoins')"><b class="num">${st.notices.filter(n=>n.status).length}</b><small>报名</small></button></div>
+  <div class="pad">
+  ${st.role==='admin'?`<div class="group"><button class="row" onclick="go('admin')"><span class="lead" style="color:var(--accent)">${ic('board')}</span><div class="main"><div class="t">管理工作台</div></div><span class="stx red num">${st.ops.filter(o=>o.status==='pending').length+st.pendingPosts.length+st.reports.length} 项待办</span>${ic('right','sm chev')}</button></div>`:''}
+  <div class="group">
+    <button class="row" onclick="go('msgs')"><span class="lead">${ic('bell')}</span><div class="main"><div class="t">消息通知</div></div>${unread?`<span class="tag fill num">${unread}</span>`:''}${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('myPosts')"><span class="lead">${ic('wall')}</span><div class="main"><div class="t">我的帖子</div></div>${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('myJoins')"><span class="lead">${ic('cal')}</span><div class="main"><div class="t">我的报名</div></div>${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('myFavs')"><span class="lead">${ic('bookmark')}</span><div class="main"><div class="t">我的收藏</div></div>${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('score')"><span class="lead">${ic('award')}</span><div class="main"><div class="t">贡献值与徽章</div></div><span class="medals"><span class="medal">优秀提案</span><span class="medal">社区共建者</span></span>${ic('right','sm chev')}</button>
+  </div>${meLinks()}</div>`}};
+function meLinks(){return`<div class="group"><button class="row" onclick="go('rules')"><span class="lead">${ic('book')}</span><div class="main"><div class="t">社区公约</div></div>${ic('right','sm chev')}</button><button class="row" onclick="go('privacy')"><span class="lead">${ic('shield')}</span><div class="main"><div class="t">隐私保护指引</div></div>${ic('right','sm chev')}</button><button class="row" onclick="need(()=>startOpinion('其他'))"><span class="lead">${ic('flag')}</span><div class="main"><div class="t">投诉与侵权反馈</div></div>${ic('right','sm chev')}</button></div>`}
+P.score={title:'贡献值',render:()=>`<div style="background:#fff;padding:20px 16px;text-align:center"><div class="num" style="font-size:34px;font-weight:600;color:var(--accent);line-height:1.2">${st.me.score}</div><div class="muted" style="font-size:13px">本周 +<span class="num">${st.me.week}</span>，只用于荣誉展示</div><div class="medals" style="justify-content:center;margin-top:12px"><span class="medal">优秀提案</span><span class="medal">社区共建者</span></div></div>
+  <div class="sec"><h3>本周助人榜</h3></div><div class="feed"><table class="tbl"><tbody>${[['周同学',18],['王同学',15],['赵同学',12],[st.me.name,st.me.week],['钱同学',6]].sort((a,b)=>b[1]-a[1]).map((r,i)=>`<tr><td class="num" style="width:40px;color:${i<3?'var(--amber)':'var(--text-3)'};font-weight:600">${i+1}</td><td>${esc(r[0])}${r[0]===st.me.name?'（我）':''}</td><td class="r num">+${r[1]}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sec"><h3>获取规则</h3></div><div class="feed"><table class="tbl"><tbody>${[['意见被正式受理',2],['意见办结并评价满意',5],['互助帖标记解决',4],['回答被确认有帮助',2],['报名并实际参加活动',3],['举报成立',1]].map(r=>`<tr><td>${r[0]}</td><td class="r num">+${r[1]}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note" style="padding:10px 16px 20px">恶意重复提交不计分，同一问题合并后只计一次。</p>`};
+P.myPosts={title:'我的帖子',render:()=>`<div class="feed">${st.myPosts.length?st.myPosts.map(postItem).join(''):`<div class="empty"><b>还没有发过帖子</b><button class="btn ghost sm" onclick="need(startPost)">去发帖</button></div>`}</div>`};
+P.myJoins={title:'我的报名',render:()=>{const l=st.notices.filter(n=>n.status);return`<div class="feed">${l.length?l.map(ntcItem).join(''):`<div class="empty"><b>还没有报名活动</b><button class="btn ghost sm" onclick="tab('notices')">看看最近活动</button></div>`}</div>`}};
+P.myFavs={title:'我的收藏',render:()=>{const ps=allPosts().filter(p=>p.fav),ns=st.notices.filter(n=>n.fav);return ps.length+ns.length?`<div class="feed">${ns.map(ntcItem).join('')}${ps.map(postItem).join('')}</div>`:`<div class="empty"><b>还没有收藏</b>在通知或帖子底部点“收藏”</div>`}};
+P.msgs={title:'消息通知',render:()=>`<div class="feed">${st.msgs.map((m,i)=>`<button class="row" onclick="st.msgs[${i}].unread=false;go('${m.go[0]}',${JSON.stringify(m.go[1]).replace(/"/g,"'")})"><div class="main"><div class="t" style="${m.unread?'font-weight:600':''}">${m.unread?'<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#E5484D;margin-right:6px;vertical-align:2px"></span>':''}${m.t}</div><div class="s">${esc(m.d)}</div></div><span class="muted num" style="font-size:12px;align-self:flex-start">${m.time}</span></button>`).join('')}</div>`};
+
+/* 管理工作台 */
+function addAudit(act,target,reason){st.audit.unshift({who:'王老师（超级管理员）',act,target,reason,time:'刚刚'})}
+P.admin={title:'管理工作台',render:()=>{
+  const pend=st.ops.filter(o=>o.status==='pending'),urg=pend.filter(o=>o.urgent).length,over=pend.filter(overdue).length;
+  return`<div class="adm-head">${avatar('王老师',false)}<div><b>王老师</b><small>超级管理员</small></div></div>
+  <div class="sec"><h3>待处理</h3></div>
+  <div class="feed">
+    <button class="row" onclick="st.admF='pending';go('admOps')"><span class="lead">${ic('opinion')}</span><div class="main"><div class="t">意见台</div><div class="s">${urg?`<span class="stx red">${urg} 条紧急</span>`:''}${over?`<span class="stx red">${over} 条超期</span>`:''}<span>待受理</span></div></div><span class="count num">${pend.length}</span>${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('admReview')"><span class="lead">${ic('shield')}</span><div class="main"><div class="t">审核台</div><div class="s">待审帖子</div></div><span class="count num">${st.pendingPosts.length}</span>${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('admReports')"><span class="lead">${ic('flag')}</span><div class="main"><div class="t">举报台</div><div class="s">24 小时内处理</div></div><span class="count num">${st.reports.length}</span>${ic('right','sm chev')}</button>
+    <button class="row" onclick="go('admNotices')"><span class="lead">${ic('notice')}</span><div class="main"><div class="t">通知台</div><div class="s">待审核通知</div></div><span class="count num">${st.draftNotices.length}</span>${ic('right','sm chev')}</button>
+  </div>
+  <div class="sec"><h3>本周数据</h3><button onclick="toast('已生成《意见台账 第 48 周.xlsx》')">${ic('download','sm')}&nbsp;导出台账</button></div>
+  <div class="feed adm-stats"><div><b class="num">18</b><small>新增意见</small></div><div><b class="num">94%</b><small>2 个工作日受理率</small></div><div><b class="num">41</b><small>新增有效帖子</small></div><div><b class="num">100%</b><small>举报 24 小时处理率</small></div></div>
+  <div class="feed" style="margin-top:10px"><button class="row" onclick="go('admAudit')"><span class="lead">${ic('log')}</span><div class="main"><div class="t">操作记录</div></div>${ic('right','sm chev')}</button></div>`}};
+P.admOps={title:'意见台',noline:true,render:()=>{const F=[['pending','待受理'],['processing','处理中'],['answered','待评价'],['closed','已办结']];
+  const score=o=>(o.urgent?2:0)+(overdue(o)?1:0);
+  const list=st.ops.filter(o=>o.status===st.admF||(st.admF==='processing'&&o.status==='review')).sort((a,b)=>score(b)-score(a));
+  return`<div class="utabs">${F.map(([k,l])=>`<button class="${st.admF===k?'on':''}" onclick="st.admF='${k}';render()">${l} <span class="num">${st.ops.filter(o=>o.status===k||(k==='processing'&&o.status==='review')).length}</span></button>`).join('')}</div>
+  <div class="feed">${list.length?list.map(o=>opRow(o,true)).join(''):`<div class="empty">暂无意见</div>`}</div>`}};
+P.admOpinion={title:'处理意见',render:({id})=>{const o=findOp(id);
+  return`<div style="background:#fff"><div class="art" style="padding-bottom:0">${stx(...OS[o.status])}</div>${opHead(o)}${['pending','processing','review'].includes(o.status)?`<div style="padding:0 16px 14px">${slaBar(o)}</div>`:''}
+  <p class="idline">${o.anon?(o._reveal?`<span style="color:var(--amber)">提交人：${esc(o.author)}（本次查看已记录）</span>`:`匿名提交，<a href="javascript:void(0)" onclick="revealSheet('${id}')">查看提交人</a>需填写原因并留痕`):`提交人：${esc(o.author)}`}</p></div>
+  <div class="sec"><h3>处理进度</h3></div><div class="feed">${echoTrack(o)}${o.reply?`<div class="reply"><div class="who">${o.replyBy}</div><p>${esc(o.reply)}</p></div>`:''}${o.addon?`<div class="reply"><div class="who" style="color:var(--amber)">学生补充</div><p>${esc(o.addon)}</p></div>`:''}</div>
+  ${o.note?`<div class="feed" style="margin-top:10px"><div class="row"><div class="main"><div class="t">内部备注</div><div class="s">${esc(o.note)}</div></div></div></div>`:''}
+  ${['answered','closed'].includes(o.status)?`<div class="feed" style="margin-top:10px"><button class="row" onclick="const o=findOp('${id}');o.public=!o.public;render();toast(o.public?'办结后将脱敏公开':'已取消公开')"><div class="main"><div class="t">脱敏后公开为案例</div><div class="s">隐去姓名、班级和联系方式</div></div><span class="switch ${o.public?'on':''}"></span></button></div>`:''}
+  <div style="height:16px"></div>`},
+  bar:({id})=>{const o=findOp(id);
+    if(o.status==='pending')return`<button class="btn ghost" onclick="rejectSheet('${id}')">不予受理</button><button class="btn ghost" onclick="transferSheet('${id}')">转派</button><button class="btn primary" onclick="acceptOp('${id}')">受理</button>`;
+    if(o.status==='processing'||o.status==='review')return`<button class="btn ghost" onclick="noteSheet('${id}')">备注</button><button class="btn ghost" onclick="transferSheet('${id}')">转派</button><button class="btn primary" onclick="replySheet('${id}')">答复</button>`;
+    if(o.status==='answered')return`<span class="muted" style="flex:1;font-size:13px;text-align:center">等待学生评价，3 天未评价自动办结</span>`;
+    return'';}};
+function acceptOp(id){const o=findOp(id);o.status='processing';o.log.push({s:1,t:'刚刚',n:`${o.unit}已受理`});o.sla={kind:'答复',used:0,total:5};addAudit('受理意见',o.no,'');render();toast('已受理，已通知学生')}
+function transferSheet(id){const o=findOp(id);st._u=o.unit;sheet(`<h3>转派给</h3><p class="sub">转派后由新单位负责，时限不重新计算</p>${UNITS.map(u=>`<button class="opt ${u===o.unit?'on':''}" onclick="st._u='${u}';pickOpt(this)">${u}</button>`).join('')}<div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="const o=findOp('${id}');if(st._u===o.unit){toast('请选择其他单位');return}o.log.push({s:o.status==='pending'?0:2,t:'刚刚',n:'已转派至'+st._u});o.unit=st._u;addAudit('转派意见',o.no,'转至'+st._u);closeLayer();render();toast('已转派')">确定</button></div>`)}
+function replySheet(id){sheet(`<h3>正式答复</h3><p class="sub">答复会发给提交人，请写清处理结果和时间</p><textarea id="rp" maxlength="500" placeholder="例如：已安排电工 12 月 5 日更换三楼东侧插座线路，期间请使用西侧座位。"></textarea><p class="err" id="rp-err"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="const v=$('#rp').value.trim();if(v.length<10){$('#rp-err').textContent='答复至少 10 个字，需说明处理结果。';return}const o=findOp('${id}');o.reply=v;o.replyBy=o.unit;o.replyAt='刚刚';o.status='answered';o.log.push({s:3,t:'刚刚',n:o.unit+'已答复'});addAudit('答复意见',o.no,'');closeLayer();render();toast('已答复，已通知学生')">发送</button></div>`)}
+function noteSheet(id){sheet(`<h3>内部备注</h3><p class="sub">仅处理人员可见</p><textarea id="nt" maxlength="300" placeholder="例如：已电话联系后勤李师傅，周四上门"></textarea><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="findOp('${id}').note=$('#nt').value.trim();closeLayer();render();toast('已保存')">保存</button></div>`)}
+function rejectSheet(id){sheet(`<h3>不予受理</h3><p class="sub">原因会告知学生；重复意见建议合并处理</p><textarea id="rj" maxlength="200" placeholder="例如：该问题属于学校教务处职责，已告知学生通过教务处信箱反映。"></textarea><p class="err" id="rj-err"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn danger" onclick="const v=$('#rj').value.trim();if(v.length<6){$('#rj-err').textContent='请写明原因。';return}closeLayer();setTimeout(()=>dialog('确认不予受理？','学生会收到原因说明，可以申请复核。','确认',()=>{const o=findOp('${id}');o.status='rejected';o.reason=v;o.log.push({s:1,t:'刚刚',n:'不予受理'});addAudit('不予受理',o.no,v);render();toast('已处理')},true),50)">不予受理</button></div>`)}
+function revealSheet(id){sheet(`<h3>查看匿名提交人</h3><p class="sub">仅限处理违规或安全事件，查看记录永久保存</p><textarea id="rv" maxlength="100" placeholder="填写查看原因"></textarea><p class="err" id="rv-err"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn primary" onclick="const v=$('#rv').value.trim();if(v.length<4){$('#rv-err').textContent='请填写查看原因。';return}const o=findOp('${id}');o._reveal=true;addAudit('查看匿名意见提交人',o.no,v);closeLayer();render()">查看</button></div>`)}
+
+P.admReview={title:'审核台',render:()=>`<div class="pad">${st.pendingPosts.length?st.pendingPosts.map(p=>`<div class="card"><div class="muted" style="font-size:12.5px">${p.zone}　${esc(p.who)}　${p.time}</div><h4>${esc(p.title)}</h4><p>${esc(p.body)}</p>${pics(p.imgs)}
+  <div class="check ${p.check}">${p.check==='ok'?'机器检测：未发现风险':'机器检测：'+p.risk+'，需人工确认'}</div>
+  <div class="btnrow"><button class="btn danger sm" onclick="rejectPost('${p.id}')">驳回</button><button class="btn primary sm" onclick="passPost('${p.id}')">通过</button></div></div>`).join(''):`<div class="empty" style="border-radius:8px">暂无待审核帖子</div>`}</div>`};
+function passPost(id){const i=st.pendingPosts.findIndex(p=>p.id===id),p=st.pendingPosts[i];st.pendingPosts.splice(i,1);
+  const m=st.myPosts.find(x=>x.id===id);if(m){m.review=false;st.msgs.unshift({t:'帖子已通过审核',d:m.title,time:'刚刚',unread:true,go:['post',{id}]})}else st.posts.unshift({...p,anon:p.who==='匿名同学',likes:0,favs:0,imgs:p.imgs||[],solved:false,comments:[]});
+  addAudit('通过帖子','《'+p.title+'》','');render();toast('已通过')}
+function rejectPost(id){st._rr='';sheet(`<h3>驳回原因</h3><p class="sub">原因会告知发布者，修改后可重新提交</p>${['包含个人联系方式','广告或交易信息','人身攻击','与校园生活无关','其他违规'].map(t=>`<button class="opt" onclick="st._rr='${t}';pickOpt(this)">${t}</button>`).join('')}<p class="err" id="rr-err" style="text-align:center"></p><div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button><button class="btn danger" onclick="if(!st._rr){$('#rr-err').textContent='请选择驳回原因。';return}const i=st.pendingPosts.findIndex(p=>p.id==='${id}'),p=st.pendingPosts[i];st.pendingPosts.splice(i,1);const m=st.myPosts.find(x=>x.id==='${id}');if(m){st.myPosts.splice(st.myPosts.indexOf(m),1);st.msgs.unshift({t:'帖子未通过审核',d:m.title+'：'+st._rr,time:'刚刚',unread:true,go:['myPosts',{}]})}addAudit('驳回帖子','《'+p.title+'》',st._rr);closeLayer();render();toast('已驳回')">驳回</button></div>`)}
+
+P.admReports={title:'举报台',render:()=>`<div class="pad">${st.reports.length?st.reports.map(r=>`<div class="card"><div style="display:flex;gap:8px;align-items:center;font-size:13px">${tag(r.type,r.level==='高'?'red':'amber')}<span class="${r.level==='高'?'stx red':'stx amber'}">风险${r.level}</span><span class="muted num" style="margin-left:auto;font-size:12px">${r.time}　${r.by} 人举报</span></div>
+  <h4>${esc(r.target)}</h4><p>${esc(r.excerpt)}</p>
+  <div class="btnrow"><button class="btn ghost sm" onclick="handleReport('${r.id}','驳回举报')">驳回举报</button><button class="btn primary sm" onclick="reportActions('${r.id}')">处置</button></div></div>`).join(''):`<div class="empty" style="border-radius:8px">暂无待处理举报</div>`}</div>`};
+function reportActions(id){sheet(`<h3>选择处置方式</h3><p class="sub">处置会记录操作人、时间和原因，用户可申诉</p>${[['隐藏内容',''],['删除内容','danger'],['警告用户',''],['限制发帖 7 天',''],['封禁账号','danger']].map(([t,c])=>`<button class="opt ${c}" onclick="closeLayer();${c?`setTimeout(()=>dialog('确认${t}？','此操作对用户影响较大，请确认证据充分。','${t}',()=>handleReport('${id}','${t}'),true),50)`:`handleReport('${id}','${t}')`}">${t}</button>`).join('')}<div class="acts"><button class="btn ghost" onclick="closeLayer()">取消</button></div>`)}
+function handleReport(id,act){const i=st.reports.findIndex(r=>r.id===id),r=st.reports[i];st.reports.splice(i,1);addAudit(act,r.target,r.type);render();toast(act==='驳回举报'?'已驳回举报':`已${act}`)}
+
+P.admNotices={title:'通知台',render:()=>`<div class="pad" style="padding-bottom:0"><button class="btn primary block" onclick="startNotice()">${ic('plus')}发布通知</button></div>
+  ${st.draftNotices.length?`<div class="sec"><h3>待审核</h3></div><div class="feed">${st.draftNotices.map(d=>`<div class="row"><div class="main"><div class="t">${esc(d.title)}</div><div class="s"><span>${d.type}</span><span>${esc(d.by)} 提交</span><span>${d.time}</span></div></div><button class="btn primary sm" onclick="approveNotice('${d.id}')">审核通过</button></div>`).join('')}</div>`:''}
+  <div class="sec"><h3>已发布</h3></div><div class="feed" style="margin-bottom:16px">${st.notices.map(n=>`<button class="row" onclick="${n.cap?`go('roster',{id:'${n.id}'})`:`go('notice',{id:'${n.id}'})`}"><div class="main"><div class="t">${esc(n.title)}</div><div class="s"><span>${n.type}</span><span class="num">阅读 ${n.reads}</span>${n.cap?`<span class="num">报名 ${n.joined}/${n.cap}</span>`:''}</div></div>${n.cap?'<span class="muted" style="font-size:13px">名单</span>':''}${ic('right','sm chev')}</button>`).join('')}</div>`};
+function approveNotice(id){dialog('审核通过并发布？','通知会按设置的范围公开，并推送给已订阅的同学。','发布',()=>{const i=st.draftNotices.findIndex(d=>d.id===id),d=st.draftNotices[i];st.draftNotices.splice(i,1);st.notices.unshift({id:'n'+Date.now(),type:d.type,title:d.title,org:d.org,pub:'12-02',reads:0,cap:d.cap||(d.type==='活动报名'?60:0),joined:0,img:d.imgs&&d.imgs[0],when:d.when||'12 月 31 日 14:00',where:d.where||'东操场',deadline:d.deadline||'12 月 25 日',review:!!d.review,body:d.body||'具体项目和分组将在报名截止后公布。',status:null,sub:false,fav:false});addAudit('审核通过通知','《'+d.title+'》','');render();toast('已发布')})}
+function startNotice(){st.d={type:'活动报名',title:'',body:'',imgs:[],when:'',where:'',cap:'',deadline:'',review:false,scope:'全院',pinned:false};go('admNoticeNew')}
+P.admNoticeNew={title:'发布通知',render:()=>{const d=st.d,en=['活动报名','志愿招募','比赛揭榜'].includes(d.type);return`<div class="pad">
+  <div class="lbl" style="margin-top:4px">通知类型</div><div class="chip-grid">${NTYPES.map(t=>`<button class="chip ${d.type===t?'on':''}" onclick="st.d.type='${t}';render()">${t}</button>`).join('')}</div>
+  <div class="group" style="margin-top:12px"><input class="title-in" maxlength="40" placeholder="标题" value="${esc(d.title)}" oninput="st.d.title=this.value"><div class="area"><textarea maxlength="2000" placeholder="做什么、谁可以参加、需要准备什么" oninput="st.d.body=this.value">${esc(d.body)}</textarea></div>${uploader()}</div>
+  ${en?`<div class="lbl">报名设置</div><div class="group form">
+    <label class="field"><span>时间</span><input placeholder="如 12 月 31 日 14:00" value="${esc(d.when)}" oninput="st.d.when=this.value"></label>
+    <label class="field"><span>地点</span><input placeholder="如 东操场" value="${esc(d.where)}" oninput="st.d.where=this.value"></label>
+    <label class="field"><span>名额</span><input inputmode="numeric" placeholder="人数上限" value="${esc(d.cap)}" oninput="st.d.cap=this.value.replace(/\\D/g,'');this.value=st.d.cap"></label>
+    <label class="field"><span>截止</span><input placeholder="如 12 月 25 日" value="${esc(d.deadline)}" oninput="st.d.deadline=this.value"></label></div>
+    <div class="group" style="margin-top:10px"><button class="row" onclick="st.d.review=!st.d.review;render()"><div class="main"><div class="t">报名需审核</div><div class="s">由你录用或设为候补</div></div><span class="switch ${d.review?'on':''}"></span></button></div>`:''}
+  <div class="lbl">可见范围</div><div class="chips">${['全院','按年级','按班级'].map(s=>`<button class="chip ${d.scope===s?'on':''}" style="${d.scope===s?'':'background:#fff'}" onclick="st.d.scope='${s}';render()">${s}</button>`).join('')}</div>
+  <div class="group" style="margin-top:10px"><button class="row" onclick="st.d.pinned=!st.d.pinned;render()"><div class="main"><div class="t">置顶</div><div class="s">最多同时置顶 3 条</div></div><span class="switch ${d.pinned?'on':''}"></span></button></div>
+  <p class="err" id="ne"></p></div>`},
+  bar:()=>`<button class="btn primary" onclick="submitNotice()">提交审核</button>`};
+function submitNotice(){const d=st.d,E=m=>$('#ne').textContent=m,en=['活动报名','志愿招募','比赛揭榜'].includes(d.type);
+  if(d.title.trim().length<4)return E('标题至少 4 个字。');if(d.body.trim().length<10)return E('正文至少 10 个字。');
+  if(en&&(!d.when||!d.where||!d.cap||!d.deadline))return E('报名类通知需填写时间、地点、名额和截止时间。');
+  st.draftNotices.unshift({id:'dn'+Date.now(),type:d.type,title:d.title.trim(),body:d.body.trim(),org:'学生会',by:'王老师',time:'刚刚',when:d.when,where:d.where,cap:+d.cap||0,deadline:d.deadline,review:d.review,imgs:[...d.imgs]});
+  st.stack.pop();render();toast('已提交，负责人审核后公开')}
+P.roster={title:'报名名单',render:({id})=>{const n=findN(id),R=st.roster;const S={pending:['待审核','amber'],accepted:['已录用','green'],waitlist:['候补','gray']};
+  return`<div style="background:#fff;padding:14px 16px"><b style="font-size:16px;font-weight:600">${esc(n.title)}</b><div class="muted num" style="font-size:12.5px;margin-top:4px">报名 ${n.joined}/${n.cap}　阅读 ${n.reads}　${n.deadline}截止</div>
+  <div class="btnrow" style="justify-content:flex-start"><button class="btn ghost sm" onclick="toast('已生成报名名单.xlsx，可转发到电脑')">${ic('download','sm')}&nbsp;导出 Excel</button><button class="btn ghost sm" onclick="go('notice',{id:'${id}'})">查看通知</button></div></div>
+  <div class="sec"><h3>报名同学</h3><span class="muted" style="font-size:12px">演示显示前 5 位</span></div>
+  <div class="feed">${R.map((r,i)=>`<div class="row">${avatar(r.name,false)}<div class="main"><div class="t">${r.name}</div><div class="s">${r.cls}</div></div>${n.review&&r.st==='pending'?`<button class="btn ghost sm" onclick="st.roster[${i}].st='waitlist';render()">候补</button><button class="btn primary sm" onclick="st.roster[${i}].st='accepted';render();toast('已录用，已通知该同学')">录用</button>`:stx(...S[r.st])}</div>`).join('')}</div>
+  ${n.review?'':`<p class="note" style="padding:10px 16px">本活动无需审核，报名即成功；名额满后自动候补，有人取消时按顺序递补。</p>`}`}};
+P.admAudit={title:'操作记录',render:()=>`<div class="feed">${st.audit.map(a=>`<div class="row"><div class="main"><div class="t">${a.act}：${esc(a.target)}</div><div class="s"><span>${a.who}</span><span class="num">${a.time}</span></div>${a.reason?`<div class="s">原因：${esc(a.reason)}</div>`:''}</div></div>`).join('')}</div><p class="note" style="padding:10px 16px">操作记录不可删除，仅超级管理员可查看。</p>`};
+
+/* 演示侧栏 */
+const IDX=[
+ ['学生端',[['bind','身份绑定',''],['home','首页',''],['opinions','意见通',''],['opNew','提意见',''],['opinion:o1','意见详情：待评价',''],['opinion:o2','意见详情：处理中',''],['wall','校园墙',''],['postNew','发帖',''],['post:p5','帖子详情',''],['notices','揭榜通知',''],['notice:n3','揭榜详情',''],['notice:n6','名额已满，候补',''],['me','我的',''],['score','贡献值与周榜','P1']]],
+ ['管理工作台',[['admin','工作台首页',''],['admOpinion:o4','紧急意见',''],['admOpinion:o2','答复意见',''],['admReview','审核台',''],['admReports','举报台',''],['admNotices','通知台',''],['roster:n2','报名名单',''],['admAudit','操作记录','']]]
+];
+function jump(k){const [p,id]=k.split(':');const isAdm=p.startsWith('adm')||p==='roster';
+  if(isAdm){st.role='admin';st.bound=true;st.stack=[{p:'me',a:{}},{p:'admin',a:{}}];if(p!=='admin')st.stack.push({p,a:id?{id}:{}});closeLayer();return render()}
+  if(p!=='bind')st.bound=true;
+  if(p==='opNew'){st.stack=[{p:'opinions',a:{}}];closeLayer();return startOpinion()}
+  if(p==='postNew'){st.stack=[{p:'wall',a:{}}];closeLayer();return startPost()}
+  const root={opinion:'opinions',post:'wall',notice:'notices',score:'me'}[p];
+  st.stack=root?[{p:root,a:{}},{p,a:id?{id}:{}}]:[{p,a:{}}];closeLayer();render();
+}
+function setRole(r){st.role=r;if(r==='admin'){st.bound=true;tab('me');go('admin')}else tab(st.bound?'home':'bind')}
+function sideUpdate(){
+  $('#roleSeg').innerHTML=[['student','学生 张同学'],['admin','管理员 王老师']].map(([k,l])=>`<button class="${st.role===k?'on':''}" onclick="setRole('${k}')">${l}</button>`).join('');
+  const c=cur(),ck=c.p+(c.a&&c.a.id?':'+c.a.id:'');
+  $('#idx').innerHTML=IDX.map(([g,items])=>`<div class="g">${g}</div>`+items.map(([k,l,t])=>`<button class="${ck===k?'on':''}" onclick="jump('${k}')">${l}${t?`<em>${t}</em>`:''}</button>`).join('')).join('');
+}
+function resetAll(){st=seed();lastKey='';closeLayer();render();toast('已重置')}
+
+(()=>{const h=new URLSearchParams(location.hash.slice(1));if(h.get('p'))jump(h.get('p')+(h.get('id')?':'+h.get('id'):''));else render()})();
+</script>
+</body>
+</html>
