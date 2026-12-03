@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小小放映室 · Voice Theater</title>
+<style>
+:root{--pink:#fceefa;--ink:#211d2b;--purple:#7165a8;--wine:#71344f}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:"Microsoft YaHei",system-ui,sans-serif;background:#f9eafa;color:var(--ink)}
+.scene{position:relative;width:100%;height:100%;min-height:420px;overflow:hidden;background:
+ radial-gradient(ellipse at 23% 22%,#fffaff 0,#fceefa 42%,#f4e2f2 100%)}
+.ambient{position:absolute;inset:0;background:radial-gradient(ellipse at 73% 47%,#fff7ff 0,transparent 47%);pointer-events:none}
+.wall-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 73% 48%,rgba(255,240,255,.9),transparent 48%);opacity:1;transition:opacity 1.3s}
+.desk{position:absolute;left:0;right:0;bottom:0;height:13%;min-height:65px;background:linear-gradient(180deg,#e9d5e8,#c6a9c7 12%,#a98aa9 100%);border-top:5px solid #f7eaf7;box-shadow:0 -10px 30px #6e4d6b18;z-index:3}
+.desk:after{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:#fff8}
+.character{position:absolute;z-index:4;left:2.5%;bottom:8%;width:min(43vw,510px);height:82%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform-origin:50% 100%;animation:characterFloat 3.8s ease-in-out infinite}
+.character img{position:absolute;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;mix-blend-mode:multiply;filter:drop-shadow(0 9px 8px #5b35551c);opacity:0;transition:opacity .32s}
+.character img.active{opacity:1}
+@keyframes characterFloat{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-8px) rotate(.7deg)}}
+.tv-wrap{position:absolute;z-index:2;right:3.5%;top:5%;width:min(59vw,790px);height:83%;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 22px 22px #39253b40)}
+.tv{position:relative;width:100%;height:100%;border-radius:5.2% 5.2% 4% 4% / 5% 5% 4% 4%;padding:3.4% 4.3% 7.5%;background:linear-gradient(145deg,#3b3037,#17151d 35%,#30252c 70%,#100f16);border:5px solid #59434b;box-shadow:inset 0 0 0 3px #100e15,inset 0 0 0 7px #6b555a,0 4px 0 #09080c}
+.tv:before{content:"";position:absolute;inset:1.8%;border-radius:5%;border:2px solid #7b6268;box-shadow:inset 0 0 0 3px #15121a;pointer-events:none}
+.tv-screen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:8% / 7%;background:#030306;box-shadow:inset 0 0 22px #000,0 0 0 5px #15131b,0 0 0 8px #65515a;z-index:1}
+.tv-screen video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.tv-screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fff1 0%,transparent 23%,transparent 80%,#fff1 100%);mix-blend-mode:screen}
+.tv-controls{position:absolute;bottom:2.2%;left:7%;right:7%;height:4.2%;display:flex;align-items:center;gap:3%;z-index:2}
+.tv-slot{height:38%;width:17%;border-radius:3px;background:#100e14;border:1px solid #59444b;box-shadow:inset 0 2px 4px #000}
+.tv-led{width:7px;height:7px;border-radius:50%;background:#4c2632;box-shadow:0 0 0 2px #16121a}
+.tv-led.on{background:#f16d80;box-shadow:0 0 9px #f16d80}
+.tv-knob{margin-left:auto;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8d7378,#30272d 65%);border:2px solid #17131a}
+.tv-legs{position:absolute;bottom:-3.4%;left:12%;right:12%;height:4%;display:flex;justify-content:space-between}
+.tv-legs i{display:block;width:13%;height:100%;background:linear-gradient(90deg,#16131a,#393039,#100e13);transform:skew(-12deg);border-radius:0 0 4px 4px}
+.caption{position:absolute;left:4%;top:3%;z-index:5;color:#8d7291;font-size:clamp(10px,1.2vw,14px);letter-spacing:.18em;opacity:.8}
+.mic-state{position:absolute;right:4%;bottom:3%;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:30px;background:#fff9;border:1px solid #e4d3e5;color:#6c5c70;font-size:12px;backdrop-filter:blur(8px)}
+.mic-meter{display:flex;align-items:center;gap:2px;height:18px;margin-left:4px}.mic-meter i{display:block;width:3px;height:3px;border-radius:3px;background:#9c80aa;transition:height .06s}.mic-volume{font-variant-numeric:tabular-nums;min-width:28px;text-align:right}\n.dot{width:7px;height:7px;border-radius:50%;background:#d49b47}.dot.live{background:#37b987;box-shadow:0 0 0 4px #37b98722}
+.hint{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:6;padding:7px 14px;border-radius:30px;background:#fff8;color:#806c82;font-size:12px;white-space:nowrap;backdrop-filter:blur(8px)}
+.night{position:absolute;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 45%,#080711 0%,#020207 70%);opacity:1;visibility:visible;transition:opacity 1.2s ease,visibility 1.2s;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.night.off{opacity:0;visibility:hidden}
+.night:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 0%,#0007 100%)}
+.night-label{position:relative;z-index:1;color:#c9b9d2;font-size:12px;letter-spacing:.35em;opacity:.65}
+.speech-toast{position:absolute;z-index:12;left:50%;bottom:18%;transform:translate(-50%,12px);opacity:0;transition:.35s;background:#fff;color:#55445e;border-radius:22px;padding:10px 18px;font-size:14px;box-shadow:0 8px 28px #0002;white-space:nowrap;pointer-events:none}
+.speech-toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){
+ .scene{min-height:100svh}
+ .tv-wrap{right:2%;top:17%;width:68vw;height:57%}
+ .character{left:-7%;bottom:8%;width:53vw;height:65%}
+ .desk{height:12%}
+ .hint{top:8%;max-width:90%;white-space:normal;text-align:center}
+ .caption{top:3%}
+ .mic-state{bottom:2%;right:2%}
+}
+@media(max-aspect-ratio:4/5) and (max-width:700px){
+ .tv-wrap{top:18%;height:47%;width:78vw;right:3%}
+ .character{height:58%;width:62vw;left:-12%;bottom:8%}
+}
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+ <div class="ambient"></div><div class="wall-glow" id="wallGlow"></div>
+ <div class="caption">MY LITTLE THEATER · 小小放映室</div>
+ <div class="hint" id="hint">对我说「开灯」或「关灯」试试看</div>
+
+ <div class="character" id="character">
+   <img class="active" src="./assets/character-front.webp" alt="角色正面">
+   <img src="./assets/character-angle.webp" alt="">
+   <img src="./assets/character-side.webp" alt="">
+   <img src="./assets/character-back.webp" alt="">
+   <img src="./assets/character-front2.webp" alt="">
+ </div>
+
+ <div class="tv-wrap">
+  <div class="tv">
+   <div class="tv-screen"><video id="tvVideo" playsinline preload="auto"></video></div>
+   <div class="tv-controls"><span class="tv-slot"></span><span class="tv-led" id="tvLed"></span><span class="tv-slot" style="width:25%"></span><span class="tv-knob"></span></div>
+   <div class="tv-legs"><i></i><i></i></div>
+  </div>
+ </div>
+ <div class="desk"></div>
+ <div class="night" id="night"><span class="night-label">GOOD NIGHT</span></div>
+ <div class="speech-toast" id="toast"></div>
+ <div class="mic-state"><i class="dot" id="micDot"></i><span id="micText">正在申请麦克风权限…</span><span class="mic-meter" id="micMeter"></span><span class="mic-volume" id="volumeText">0%</span></div>
+ <div class="speech-toast" id="transcriptToast" style="bottom:25%;max-width:80%;white-space:normal;text-align:center"></div>
+</div>
+<script>
+/* 资源路径：将自己的视频、回复音频放在 assets/ 并按需修改 */
+const CONFIG = {
+  video: "./assets/video.mp4",
+  replyAudio: "./assets/reply.mp3"
+};
+
+(()=>{
+ const $=id=>document.getElementById(id);
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const video=$("tvVideo"),night=$("night"),toast=$("toast"),reply=new Audio(CONFIG.replyAudio);
+ let recognition=null,stream=null,ctx=null,analyser=null,raf=0,listening=false,stopped=false,restartTimer=null;
+ let replyTimer=null,toastTimer=null,characterTimer=null;
+ const frames=[...document.querySelectorAll(".character img")],led=$("tvLed");
+ const meterBars=[];
+ for(let i=0;i<24;i++){const b=document.createElement("i");$("micMeter").appendChild(b);meterBars.push(b)}
+ video.src=CONFIG.video;
+ video.addEventListener("playing",()=>led.classList.add("on"));
+ video.addEventListener("pause",()=>led.classList.remove("on"));
+ video.addEventListener("error",()=>showToast("电视视频加载失败，请检查 assets/video.mp4"));
+
+ function showToast(message){
+   toast.textContent=message;toast.classList.add("show");
+   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2400);
+ }
+ function setMic(text,live=false){
+   $("micText").textContent=text;$("micDot").classList.toggle("live",live);
+ }
+ function cycleCharacter(){
+   clearInterval(characterTimer);let i=0;
+   characterTimer=setInterval(()=>{
+     if(night.classList.contains("off")){
+       frames.forEach((f,n)=>f.classList.toggle("active",n===i));i=(i+1)%frames.length;
+     }
+   },850);
+ }
+ function lightOn(){
+   if(night.classList.contains("off"))return;
+   $("hint").textContent="欢迎回来！";showToast("收到！这就开灯～");
+   reply.pause();reply.currentTime=0;let finished=false;
+   const reveal=()=>{if(finished)return;finished=true;clearTimeout(replyTimer);night.classList.add("off");$("wallGlow").style.opacity="1";cycleCharacter()};
+   reply.onended=reveal;reply.onerror=()=>{showToast("回复音频未能加载，直接开灯");reveal()};
+   reply.play().catch(()=>{showToast("浏览器拦截了自动播放回复音频");replyTimer=setTimeout(reveal,500)});
+ }
+ function lightOff(){
+   clearInterval(characterTimer);night.classList.remove("off");$("wallGlow").style.opacity="0";
+   frames.forEach((f,n)=>f.classList.toggle("active",n===0));video.pause();showToast("晚安，灯已经关上了");
+ }
+ async function playTV(){
+   try{await video.play();showToast("电视开始播放")}
+   catch(e){showToast("浏览器阻止了自动播放，请先与页面交互一次");console.warn("Video play blocked:",e)}
+ }
+ function stopTV(){video.pause();showToast("电视已暂停")}
+ function handleCommand(text){
+   const t=text.toLowerCase().replace(/[，。！？、,.!?；;\s]/g,"");
+   if(t.includes("开灯")||t.includes("打开灯")||t.includes("亮一点")){lightOn();return}
+   if(t.includes("关灯")||t.includes("关闭灯")||t.includes("熄灯")){lightOff();return}
+   if(t.includes("播放视频")||t.includes("打开电视")||t.includes("看电视")){
+     if(night.classList.contains("off"))playTV();else showToast("先说「开灯」哦");return
+   }
+   if(t.includes("暂停视频")||t.includes("暂停电视")){stopTV();return}
+   console.log("[语音指令][未匹配]",text);
+ }
+ /* 以下麦克风音量分析与识别生命周期沿用 V2 的实现方式 */
+ function startVisual(s){
+   try{
+     let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+     ctx=new AC();let src=ctx.createMediaStreamSource(s);analyser=ctx.createAnalyser();analyser.fftSize=128;src.connect(analyser);
+     let data=new Uint8Array(analyser.frequencyBinCount);
+     function draw(){
+       if(!analyser)return;analyser.getByteFrequencyData(data);let sum=0;
+       meterBars.forEach((b,i)=>{let n=data[Math.floor(i*data.length/meterBars.length)]||0;sum+=n;b.style.height=(3+n/255*15)+"px"});
+       let vol=Math.min(100,Math.round(sum/data.length/150*100));$("volumeText").textContent=vol+"%";
+       raf=requestAnimationFrame(draw);
+     }draw();
+   }catch(e){console.warn("音量可视化不可用：",e.message)}
+ }
+ function stopVisual(){
+   cancelAnimationFrame(raf);analyser=null;if(ctx){ctx.close().catch(()=>{});ctx=null}
+   meterBars.forEach(b=>b.style.height="3px");$("volumeText").textContent="0%";
+ }
+ function cleanup(){
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}stopVisual();
+   $("micDot").classList.remove("live");
+ }
+ async function start(){
+   if(listening)return;
+   if(!SR){setMic("浏览器不支持语音识别");showToast("请使用最新版 Chrome 或 Edge");return}
+   try{
+     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+     startVisual(stream);stopped=false;listening=true;recognition=new SR();
+     recognition.lang="zh-CN";recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
+     recognition.onstart=()=>setMic("正在聆听 · 说「开灯」",true);
+     recognition.onresult=e=>{
+       let interim="",final="";
+       for(let i=e.resultIndex;i<e.results.length;i++){
+         let t=e.results[i][0].transcript;
+         if(e.results[i].isFinal)final+=t;else interim+=t;
+       }
+       const shown=final+interim;
+       if(shown)console.log(final.trim()?"[语音识别][最终] "+final.trim():"[语音识别][临时] "+interim.trim());
+       if(final.trim())handleCommand(final.trim());
+     };
+     recognition.onerror=e=>{
+       console.error("语音识别事件：",e.error);
+       if(["not-allowed","service-not-allowed"].includes(e.error)){
+         stopped=true;listening=false;cleanup();setMic("麦克风权限被拒绝");
+       }
+     };
+     recognition.onend=()=>{
+       if(listening&&!stopped){clearTimeout(restartTimer);restartTimer=setTimeout(()=>{try{recognition.start()}catch(e){}},350)}
+       else setMic("监听已停止");
+     };
+     recognition.start();
+   }catch(e){
+     listening=false;cleanup();setMic(e.name==="NotAllowedError"?"麦克风权限未授权":"麦克风启动失败");
+     showToast("麦克风启动失败："+e.message);console.error("麦克风启动失败：",e);
+   }
+ }
+ async function boot(){
+   if(!navigator.mediaDevices?.getUserMedia){setMic("请使用 localhost 或 HTTPS");return}
+   start();
+ }
+ frames.forEach(img=>img.addEventListener("error",()=>{img.style.display="none"}));
+ window.addEventListener("beforeunload",()=>{
+   stopped=true;listening=false;clearTimeout(restartTimer);clearTimeout(replyTimer);clearTimeout(toastTimer);clearInterval(characterTimer);
+   if(recognition)try{recognition.stop()}catch(e){}cleanup();
+ });
+ boot();
+})();
+</script>
+</body>
+</html>
